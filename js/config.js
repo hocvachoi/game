@@ -151,7 +151,7 @@ CONFIG.GAME = {
   WRONG_WAIT_MS: 5000,   // trả lời SAI: chờ bấy lâu (đáp án đúng được tô nổi bật) mới được sang câu mới; mọi chế độ
   KILL_GAP_MS: 1000,   // quái bị hạ mất bấy lâu mới hồi sinh/quái mới xuất hiện (Phiêu lưu/Hầm ngục); câu hỏi kế tiếp hiện NGAY, không chờ
   KILL_BONUS: { stage: 0.10 },   // stage: cộng dồn thẳng 10% mỗi quái bị hạ
-  MIN_LOSE_FACTOR: 0.10,    // thua: thưởng = % sát thương gây cho quái, tối thiểu 10%
+  MIN_LOSE_FACTOR: 0.0,    // thua: thưởng = % sát thương gây cho quái, tối thiểu 10%
   REWARD: {
     repeatFactor: 1,        // Plan không giảm thưởng khi chơi lại; chỉnh <1 nếu muốn chống farm
     maxGold: 20000,         // [RULES] trần Gold mỗi lượt (world.json + bonus quái hạ)
