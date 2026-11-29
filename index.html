@@ -100,6 +100,18 @@
   </div>
 </div>
 
+<div id="pvp-dialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="pvp-title" hidden>
+  <div class="card">
+    <p class="auth-kicker">ĐẤU 1–1 TRỰC TUYẾN · KHỐI <b id="pvp-grade"></b></p>
+    <h1 id="pvp-title">PVP</h1>
+    <p id="pvp-me"></p>
+    <p id="pvp-status" class="auth-status" role="status" aria-live="polite"></p>
+    <button id="pvp-find" class="btn" type="button">Tìm trận</button>
+    <button id="pvp-cancel" class="btn ghost" type="button" hidden>Hủy tìm trận</button>
+    <button id="pvp-close" class="btn ghost" type="button">Đóng</button>
+  </div>
+</div>
+
 <div id="reward-dialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="reward-title" hidden>
   <div class="card">
     <p class="auth-kicker">PHẦN THƯỞNG XẾP HẠNG</p>
@@ -138,10 +150,10 @@
       </div>
       <nav class="map-actions" aria-label="Thao tác">
         <button id="open-equip" class="map-action" type="button" title="Trang bị" aria-label="Trang bị"><img src="assets/ui/btn_inv.png" alt=""><span>Trang bị</span></button>
-        <button id="open-shop" class="map-action" type="button" title="Cửa hàng" aria-label="Cửa hàng"><img src="assets/ui/btn_shop.png" alt=""><span>Cửa hàng</span></button>
         <button id="open-rank" class="map-action" type="button" title="Xếp hạng" aria-label="Xếp hạng"><img src="assets/ui/ranking.png" alt=""><span>Xếp hạng</span></button>
         <button id="open-raid" class="map-action" type="button" title="Boss Raid" aria-label="Boss Raid"><img src="assets/ui/boss_raid.png" alt=""><span>Boss Raid</span></button>
         <button id="open-ranked" class="map-action" type="button" title="Ranked" aria-label="Ranked"><img src="assets/ui/ranked.png" alt=""><span>Ranked</span></button>
+        <button id="open-pvp" class="map-action" type="button" title="PvP" aria-label="PvP"><img src="assets/ui/pvp.png" alt=""><span>PvP</span></button>
         <button id="open-wheel" class="map-action" type="button" title="Vòng quay may mắn" aria-label="Vòng quay may mắn"><img src="assets/ui/wheel.png" alt=""><span>Quay số</span></button>
         <button id="open-settings" class="map-action" type="button" title="Cài đặt" aria-label="Cài đặt"><img src="assets/ui/btn_setting.png" alt=""><span>Cài đặt</span></button>
         <button id="logout" class="map-action" type="button" title="Đăng xuất" aria-label="Đăng xuất"><img src="assets/ui/btn_logout.png" alt=""><span>Đăng xuất</span></button>
@@ -332,6 +344,7 @@
 <script src="games/adventure.js"></script>
 <script src="games/boss-battle.js"></script>
 <script src="games/ranked.js"></script>
+<script src="games/pvp.js"></script>
 <script src="js/world-map.js"></script>
 <script src="js/main.js"></script>
 </body>

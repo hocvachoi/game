@@ -214,7 +214,6 @@ Chế độ đấu giữa hai học sinh, dự kiến triển khai sau.
 - Hai người tham gia trận đấu.
 - Hai bên trả lời câu hỏi theo lượt từ bộ câu hỏi chung.
 - Trả lời đúng gây sát thương lên đối thủ.
-- Trận đấu kết thúc khi HP một trong hai về 0.
 
 Các quy tắc chi tiết (ghép trận, thời gian chờ, lượt đi, số câu, tính damage, hòa trận, bỏ trận) **chưa được chốt**.
 
@@ -445,7 +444,7 @@ Lộ trình đã được đề xuất để tránh làm toàn bộ hệ thống
 - Super Boss (Boss Raid) chung sẽ là sự kiện theo khối (V4)
 
 ### 13.4. Các thông số gameplay khác
-CÔNG THỨC DAMAGE CHUNG: Damage=[ATK(my)-DEF(enemy)] Nhân/Chia hệ số tăng giảm % dmg
+CÔNG THỨC DAMAGE CHUNG: Damage=[ATK/(400+DEF)] Nhân/Chia hệ số tăng giảm % dmg
 - CRIT x2 Dmg
 - Damage và chu kỳ phản công của Monster: Theo công thức chung, Tấn công mỗi khi trả lời sai và sau 20s mà chưa trả lời câu hỏi
 - HP tối đa của nhân vật: 100000.
@@ -459,7 +458,7 @@ CÔNG THỨC DAMAGE CHUNG: Damage=[ATK(my)-DEF(enemy)] Nhân/Chia hệ số tăn
 - Tỉ lệ rớt vật phẩm và phần thưởng: quy định trong `asset/maps/world.json` của mỗi world.
 - Tiêu chí, chu kỳ và phần thưởng xếp hạng(V4).
 - Quy tắc ghép trận và kết thúc trận PvP(V6).
-- Quy tắc thưởng thêm: Mỗi quái hạ được sẽ tăng 10% phần thưởng (5% đối với dungeon) (cộng dồn không tích luỹ, 1 quái tăng 10%, 3 quái là 15%).
+- Quy tắc thưởng thêm: Mỗi quái hạ được sẽ tăng 10% phần thưởng (cộng dồn không tích luỹ, 1 quái tăng 10%, 3 quái là 15%).
 ### 13.5. Chế độ Stage và Dungeon
 - Stage được tính là hoàng thành khi hạ được 1 nhất 1 quái và đúng được 70% câu.
 - Dungeon là chế độ đánh quái vô tận, dừng khi người chơi hết HP, số quái được quy địnhtrong `asset/maps/world.json`.
@@ -524,9 +523,23 @@ CÔNG THỨC DAMAGE CHUNG: Damage=[ATK(my)-DEF(enemy)] Nhân/Chia hệ số tăn
 3. **GitHub Pages là hosting tĩnh.** Không tự cung cấp backend để xác thực giao dịch hoặc chống gian lận.
 4. **Firebase không tự động bảo đảm game công bằng.** Cần thiết kế Security Rules, cấu trúc dữ liệu và giao dịch đồng thời đúng cách.
 5. **Thông số Boss từng nêu chỉ là ví dụ.** Không tự ý coi HP 100.000, damage 100/200 hoặc chu kỳ 30 giây là cấu hình cuối.
-6. **PvP là tính năng dự kiến, chưa phải ưu tiên đầu tiên.**
+6. **PvP**
 
----
+- Chiến đấu giữa 2 người chơi cùng khối đang online
+- Bộ câu hỏi lấy từ dungeon 1 và 2 của khối (Ranked cũng sử dụng bộ câu hỏi này)
+- Tạo room ngẫu nhiên khi chưa có phòng. người khác(B) sẽ đưa vào room trống để thi đấu.
+- Trận đấu có 3 hiệp. 1 người chơi có HP=0 hoặc hết 2 phút thì kết thúc 1 hiệp. Thắng 2/3 hiệp là người thắng cuối cùng. Trường hợp gửi DMG về khiên 2 người chơi đều về 0HP thì DMG ai to hơn sẽ thắng hiệp đó.
+- Ghép trận: tạo room sẽ chờ trong 30s (không thoát). sau đó có thể huỷ.
+- Đồng bộ: sửu dụng tính dồn dmg như đánh boss raid. thời gian cập nhật là 15s
+- giới hạn trận: 5 trận/ngày.
+- Màn chiến đấu tương tự ranked. 
+- Damage: như công thức hiện tại.
+- Không gửi sát thương sau mỗi đợt cập nhật sẽ xử thua.
+- Thưởng: CHƯA tạo Bảng xếp hạng.Thắng: +2 điểm Hạng (Star), 100*(1+star/10) vàng, 1*(1+star/20) crystal. Thua: -1 điểm Hạng(min=5),20*(1+star/10) vàng, 0 crystal.
+- Trần đọc ghi cho phép (300 trận < 20000 đọc/7000 ghi).
+- Chống gian lận, theo mẫu từ boss raid và ranked.
+- KHÔNG thay thế ranked.
+- Gộp nút cửa hàng chung với tui đồ. Thêm nút pvp. Sử dụng icon `pvp.png`.
 
 ## 16. Tóm tắt yêu cầu cốt lõi
 

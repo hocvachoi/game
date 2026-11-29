@@ -276,6 +276,19 @@ service cloud.firestore {
           && (!('Enventory' in changed()) || (n.Enventory is list && (addNew(n, o) || addMore(n, o))));
       }
 
+      // PvP (games/pvp.js): thưởng Vàng/Crystal sau trận. Chỉ tăng Vàng/Crystal trong trần mỗi trận; hai lần nhận cách nhau ≥ 25 giây (LastPvp = request.time).
+      // [RULES] khớp CONFIG.PVP.MAX_GOLD (20000) / MAX_CRYSTAL (20). Rules KHÔNG biết thắng thật hay không → chống gian lận mức cơ bản (giới hạn 3 trận/ngày ở tài liệu pvprank).
+      function validPvp() {
+        let n = request.resource.data;
+        let o = resource.data;
+        return changed().hasAll(['LastPvp'])
+          && changed().hasOnly(['Golds', 'Crystals', 'LastPvp'])
+          && n.LastPvp == request.time
+          && (!('LastPvp' in o) || request.time >= o.LastPvp + duration.value(25, 's'))
+          && n.Golds is int && n.Golds >= o.Golds && n.Golds - o.Golds <= 20000
+          && n.get('Crystals', 0) is int && n.get('Crystals', 0) >= o.get('Crystals', 0) && n.get('Crystals', 0) - o.get('Crystals', 0) <= 20;
+      }
+
       allow get: if isStudentIdentity()
         && resource.data.UID == request.auth.uid
         && !('Password' in resource.data);
@@ -332,7 +345,7 @@ service cloud.firestore {
       allow update: if isStudentIdentity()
         && resource.data.UID == request.auth.uid
         && !('Password' in resource.data)
-        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validCharacter() || validRoom() || validClaim());
+        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validPvp() || validCharacter() || validRoom() || validClaim());
 
       allow delete: if false;
     }
@@ -697,6 +710,163 @@ service cloud.firestore {
         && ((!(me() in resource.data) && registerOk(request.resource.data[me()]))
           || ((me() in resource.data) && (startOk() || winOk() || characterSyncOk())));
 
+      allow delete: if false;
+    }
+
+    // ===== PvP (games/pvp.js; hằng số khớp CONFIG.PVP trong js/config.js) =====
+    // pvp/lobby_<khối>      phòng chờ (tối đa 1 phòng/khối): { R, U, N, Lv, Ch, Eq, T }  — R mã phòng, U UID người tạo, T giờ máy chủ. Xóa phòng = { R: '', U: '', T }.
+    // pvp/m_<khối>_<R>      một trận: { R, A, B, SA, SB, C, a, b }  — A người tạo phòng, B người vào, SA/SB bản chụp (tên, cấp, nhân vật, trang bị), C giờ tạo,
+    //                       a/b = phần của A/B: { D1..D3, S1..S3, K1..K3, Q, Rn, Z, X, T } (xem đầu games/pvp.js). Mỗi người CHỈ ghi phần của mình.
+    // Đường ghi chính (mỗi 15 giây) chỉ dùng resource.data/request.resource.data của CHÍNH tài liệu trận → KHÔNG tốn lượt đọc của Rules. get()/getAfter() chỉ dùng khi tạo trận/vào phòng.
+    match /pvp/{docId} {
+      function pp() { return docId.split('_'); }
+      function pg() { return pp()[1]; }
+      function isLobbyId() { return pp().size() == 2 && pp()[0] == 'lobby' && pg() in ['6', '7', '8', '9']; }
+      function isMatchId() { return pp().size() == 3 && pp()[0] == 'm' && pg() in ['6', '7', '8', '9'] && pp()[2].matches('^[A-Za-z0-9]{8,24}$'); }
+      function inGrade() {
+        return request.auth != null && request.auth.token.email.matches('.*[.]' + pg() + '@students[.]rpg-game[.]example');
+      }
+      function me() { return request.auth.uid; }
+      function snapOk(e) {
+        return e.N is string && e.N.size() >= 2 && e.N.size() <= 16
+          && e.Lv is int && e.Lv >= 1
+          && e.Ch in ['Archer_F', 'Archer_M', 'Mage_F', 'Mage_M', 'Warrior_F', 'Warrior_M']
+          && e.Eq is map && e.Eq.size() <= 6;
+      }
+      function lobbyPath() { return /databases/$(database)/documents/pvp/$('lobby_' + pg()); }
+
+      // Phòng chờ: người tạo ghi đè khi phòng đang trống, là phòng của chính mình, hoặc đã quá 40 giây (hết hạn).
+      function lobbyHost() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['R', 'U', 'N', 'Lv', 'Ch', 'Eq', 'T'])
+          && n.keys().hasAll(['R', 'U', 'N', 'Lv', 'Ch', 'Eq', 'T'])
+          && n.U == me() && n.R is string && n.R.matches('^[A-Za-z0-9]{8,24}$')
+          && n.T == request.time && snapOk(n);
+      }
+      function lobbyClearShape() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['R', 'U', 'T']) && n.R == '' && n.U == '' && n.T == request.time;
+      }
+      // Người VÀO phòng xóa phòng chờ: trận tương ứng phải được tạo cùng transaction (B = mình, cùng mã phòng).
+      function joinedNow() {
+        let mp = /databases/$(database)/documents/pvp/$('m_' + pg() + '_' + resource.data.R);
+        return existsAfter(mp) && getAfter(mp).data.B == me() && getAfter(mp).data.R == resource.data.R;
+      }
+      function zeroSide(s) {
+        return s.keys().hasOnly(['D1', 'D2', 'D3', 'S1', 'S2', 'S3', 'K1', 'K2', 'K3', 'Q', 'Rn', 'Z', 'X', 'T'])
+          && s.keys().hasAll(['D1', 'D2', 'D3', 'S1', 'S2', 'S3', 'K1', 'K2', 'K3', 'Q', 'Rn', 'Z', 'X', 'T'])
+          && s.D1 == 0 && s.D2 == 0 && s.D3 == 0 && s.S1 == 0 && s.S2 == 0 && s.S3 == 0 && s.K1 == 0 && s.K2 == 0 && s.K3 == 0
+          && s.Q == 0 && s.Rn == 1 && s.Z == 0 && s.X == 0 && s.T == request.time;
+      }
+      // Tạo trận: do người VÀO phòng; A/R phải đúng phòng chờ hiện có (get = trước ghi), phòng chờ bị xóa cùng lúc (getAfter), bản chụp của A khớp phòng chờ.
+      function matchNewOk() {
+        let n = request.resource.data;
+        let l = get(lobbyPath()).data;
+        return n.keys().hasOnly(['R', 'A', 'B', 'SA', 'SB', 'C', 'a', 'b'])
+          && n.keys().hasAll(['R', 'A', 'B', 'SA', 'SB', 'C', 'a', 'b'])
+          && n.B == me() && n.A != me() && n.R == pp()[2]
+          && l.get('R', '') == n.R && l.get('U', '') == n.A
+          && getAfter(lobbyPath()).data.get('R', 'x') == ''
+          && n.SA == { 'N': l.N, 'Lv': l.Lv, 'Ch': l.Ch, 'Eq': l.Eq }
+          && snapOk(n.SB)
+          && n.C == request.time
+          && zeroSide(n.a) && zeroSide(n.b);
+      }
+      // Ghi phần của mình (mỗi ≥ 12 giây): D/S/Q/Rn/Z/X hợp lệ. [RULES] MIN_FLUSH_GAP_SEC 12, MAX_FLUSH_DAMAGE 200000, IDLE 30 + GRACE 6 = 36 giây.
+      function sideKey() { return resource.data.A == me() ? 'a' : (resource.data.B == me() ? 'b' : 'x'); }
+      // K1..K3 (báo hạ từng hiệp): 0 → 1 (người gửi bị hạ) hoặc 0 → 2 (người gửi tung đòn hạ), 2 → 1 được; 1 là cuối. Lần ghi có K đổi được miễn khoảng cách 12 giây (tối đa 6 lần/trận).
+      function kOk(o, n) { return n == o || (o == 0 && (n == 1 || n == 2)) || (o == 2 && n == 1); }
+      function sideOk(side) {
+        let o = resource.data[side];
+        let n = request.resource.data[side];
+        let opp = resource.data[side == 'a' ? 'b' : 'a'];
+        let kChanged = n.K1 != o.K1 || n.K2 != o.K2 || n.K3 != o.K3;
+        return n.keys().hasOnly(['D1', 'D2', 'D3', 'S1', 'S2', 'S3', 'K1', 'K2', 'K3', 'Q', 'Rn', 'Z', 'X', 'T'])
+          && n.keys().hasAll(['D1', 'D2', 'D3', 'S1', 'S2', 'S3', 'K1', 'K2', 'K3', 'Q', 'Rn', 'Z', 'X', 'T'])
+          && n.D1 is int && n.D2 is int && n.D3 is int && n.S1 is int && n.S2 is int && n.S3 is int && n.Q is int && n.Rn is int && n.Z is int && n.X is int
+          && n.K1 is int && n.K2 is int && n.K3 is int
+          && kOk(o.K1, n.K1) && kOk(o.K2, n.K2) && kOk(o.K3, n.K3)
+          && n.D1 >= o.D1 && n.D2 >= o.D2 && n.D3 >= o.D3
+          && (n.D1 - o.D1) + (n.D2 - o.D2) + (n.D3 - o.D3) <= 200000
+          && n.D1 <= 50000000 && n.D2 <= 50000000 && n.D3 <= 50000000
+          && n.S1 >= -50000000 && n.S1 <= 50000000 && n.S2 >= -50000000 && n.S2 <= 50000000 && n.S3 >= -50000000 && n.S3 <= 50000000
+          && n.Q >= o.Q && n.Q - o.Q <= 200
+          && n.Rn >= o.Rn && n.Rn <= 3
+          && (n.Z == 0 || n.Z == 1)
+          && (n.X == o.X || (o.X == 0 && (n.X == 1
+            || (n.X == 2 && opp.Z == 0 && opp.X == 0 && request.time > opp.T + duration.value(36, 's')))))
+          && n.T == request.time
+          && (kChanged || request.time >= o.T + duration.value(12, 's'));
+      }
+
+      allow get: if inGrade() && (isLobbyId()
+        || (isMatchId() && (resource == null || resource.data.A == me() || resource.data.B == me())));
+      allow list: if false;
+
+      allow create: if inGrade() && ((isLobbyId() && lobbyHost()) || (isMatchId() && matchNewOk()));
+
+      allow update: if inGrade() && (
+        (isLobbyId() && (
+          (lobbyHost() && (resource.data.get('R', '') == '' || resource.data.U == me() || request.time > resource.data.T + duration.value(40, 's')))
+          || (lobbyClearShape() && resource.data.get('R', '') != '' && (resource.data.U == me() || joinedNow()))))
+        || (isMatchId() && sideKey() != 'x'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([sideKey()])
+          && sideOk(sideKey())));
+
+      allow delete: if false;
+    }
+
+    // pvprank/<khối> (vd pvprank/6): MỘT tài liệu cho cả khối, mỗi học sinh một trường mang UID của mình (dùng sau này cho bảng xếp hạng PvP: 1 lượt đọc):
+    //   { <UID>: { N, Star_PvP, D, Cnt, Rs, Wn, LS, LE } } — N tên, Star_PvP số sao, D ngày VN (yyyymmdd), Cnt số trận BẮT ĐẦU hôm nay, Rs số trận đã GHI KẾT QUẢ hôm nay,
+    //   Wn số trận thắng hôm nay, LS giờ bắt đầu trận gần nhất (máy chủ), LE giờ ghi kết quả gần nhất (máy chủ).
+    // Hai kiểu ghi hợp lệ (chỉ trường của CHÍNH MÌNH): (1) bắt đầu trận (đăng ký lần đầu với 5 sao): Cnt + 1 (≤ 3/ngày, trận trước đã có kết quả), LS = request.time;
+    // (2) ghi kết quả: Rs + 1 (≤ Cnt), sao +2 (thắng) hoặc −1 (thua, không dưới 5), LE = request.time, cách LS ≥ 30 giây. [RULES] khớp CONFIG.PVP.
+    // Rules không kiểm tra được thắng thật (trình duyệt tự báo): chống gian lận mức cơ bản bằng giới hạn trận/ngày và bước sao.
+    match /pvprank/{gradeKey} {
+      function okGrade() {
+        return request.auth != null && gradeKey in ['6', '7', '8', '9']
+          && request.auth.token.email.matches('.*[.]' + gradeKey + '@students[.]rpg-game[.]example');
+      }
+      function me() { return request.auth.uid; }
+      function vnDay() {
+        let t = request.time + duration.value(7, 'h');
+        return t.year() * 10000 + t.month() * 100 + t.day();
+      }
+      function nameOk(e) { return e.N is string && e.N.size() >= 2 && e.N.size() <= 16; }
+      function newEntryOk(e) {
+        return e.keys().hasOnly(['N', 'Star_PvP', 'D', 'Cnt', 'Rs', 'Wn', 'LS'])
+          && e.keys().hasAll(['N', 'Star_PvP', 'D', 'Cnt', 'Rs', 'Wn', 'LS'])
+          && nameOk(e) && e.Star_PvP == 5 && e.D == vnDay() && e.Cnt == 1 && e.Rs == 0 && e.Wn == 0 && e.LS == request.time;
+      }
+      function startOk() {
+        let o = resource.data[me()];
+        let n = request.resource.data[me()];
+        return n.diff(o).affectedKeys().hasOnly(['N', 'D', 'Cnt', 'Rs', 'Wn', 'LS'])
+          && n.LS == request.time && nameOk(n) && n.D == vnDay()
+          && n.Star_PvP == o.Star_PvP
+          && n.Cnt <= 3
+          && (o.D == vnDay()
+            ? (n.Cnt == o.Cnt + 1 && n.Rs == o.Rs && n.Wn == o.Wn && o.Rs == o.Cnt)
+            : (n.Cnt == 1 && n.Rs == 0 && n.Wn == 0));
+      }
+      function resultOk() {
+        let o = resource.data[me()];
+        let n = request.resource.data[me()];
+        return n.diff(o).affectedKeys().hasOnly(['Star_PvP', 'Rs', 'Wn', 'LE'])
+          && ('LS' in o)
+          && n.Rs == o.Rs + 1 && n.Rs <= o.Cnt
+          && n.LE == request.time
+          && request.time >= o.LS + duration.value(30, 's')
+          && ((n.Star_PvP == o.Star_PvP + 2 && n.Wn == o.Wn + 1)
+            || (n.Star_PvP == (o.Star_PvP > 5 ? o.Star_PvP - 1 : 5) && n.Wn == o.Wn));
+      }
+
+      allow get: if isAdmin() || okGrade();
+      allow list: if isAdmin();
+      allow create: if okGrade() && request.resource.data.keys().hasOnly([me()]) && newEntryOk(request.resource.data[me()]);
+      allow update: if okGrade()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([me()])
+        && (!(me() in resource.data) ? newEntryOk(request.resource.data[me()]) : (startOk() || resultOk()));
       allow delete: if false;
     }
 

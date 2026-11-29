@@ -286,7 +286,6 @@ $('#logout').onclick = async () => {
   }
 };
 
-$('#open-shop').onclick = () => { Shop.msg(''); Shop.open(); };
 $('#open-equip').onclick = () => { Ui.msg('equip-msg', ''); Inventory.open(); };
 $('#open-rank').onclick = () => Rank.open();
 $('#open-raid').onclick = () => Raid.open();
@@ -294,6 +293,7 @@ $('#open-settings').onclick = () => Settings.open();
 $('#open-wheel').onclick = () => Wheel.open();
 $('#map-troll').onclick = () => Troll.show();
 $('#open-ranked').onclick = () => Ranked.open();
+$('#open-pvp').onclick = () => Pvp.open();
 $('#shop-go-equip').onclick = () => { Ui.msg('equip-msg', ''); Inventory.open(); };
 $('#equip-go-shop').onclick = () => { Shop.msg(''); Shop.open(); };
 ['shop', 'equip', 'rank'].forEach(name => { $(`#${name}-back`).onclick = () => renderLevels(); });
@@ -310,12 +310,15 @@ $('#game-back').onclick = () => {
   const raid = Raid.running || Raid.waiting;   // đang đánh Boss hoặc đang ở phòng chờ
   const leave = !Adventure.active || window.confirm(raid
     ? 'Rời Boss Raid? Sát thương đã gây vẫn được gửi lên bảng.'
+    : (Adventure.level && Adventure.level.kind === 'pvp')
+      ? 'Rời trận PvP? Bạn sẽ bị tính là THUA (−1 sao, không nhận Vàng) và đối thủ thắng.'
     : (Adventure.level && Adventure.level.kind === 'ranked')
       ? 'Rời trận Ranked? Trận này đã tính vào số trận hôm nay và bạn sẽ bị tính là thua (không mất điểm).'
       : 'Rời ải? Kết quả lượt chơi hiện tại sẽ không được lưu.');
   setTimeout(() => { Adventure.guard.mute = false; }, 300);
   if (!leave) return;
   if (raid) Raid.leave();
+  if (Pvp.m) Pvp.leave();
   Adventure.abort();
   renderLevels();
 };

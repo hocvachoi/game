@@ -25,6 +25,7 @@ const Adventure = {
     uncover() { this.away = false; $('#quiz').classList.remove('is-covered'); $('#quiz-shield').hidden = true; },
     reset() { this.count = 0; this.uncover(); }
   },
+  isDuel() { return Boolean(this.level && (this.level.kind === 'ranked' || this.level.kind === 'pvp')); },   // Ranked/PvP: đối thủ là người chơi (không có hiệu ứng quái)
   isDungeon() { return Boolean(this.level && this.level.kind === 'dungeon'); },
   // Hầm ngục theo tầng: nhãn "Tầng N" và nút "Thoát hầm ngục" chỉ hiện khi đang chơi hầm ngục.
   syncDungeonUi() {
@@ -209,14 +210,14 @@ const Adventure = {
   applyMonsterHit(fight, hit) {
     fight.playerHp = Math.max(0, fight.playerHp - hit.damage);
     Stage.playerHp(fight.playerHp / fight.maxPlayerHp, fight.playerHp, fight.maxPlayerHp);
-    if (!this.raid && hit.damage > 0) {   // Đoạt huyết của quái (effect trong JSON)
+    if (!this.raid && !(this.level && this.level.kind === 'pvp') && hit.damage > 0) {   // Đoạt huyết của quái (effect trong JSON); PvP: đối thủ tự hồi máu trên máy họ
       const stolen = Effects.mLifesteal(fight, this.monster, hit.damage);
       if (stolen > 0) this.note(`${this.monster.name} hồi ${stolen} HP (Đoạt huyết).`);
     }
   },
   // Gai góc của QUÁI: người chơi vừa gây sát thương mà quái còn sống → bị phản x sát thương. Trả về true nếu người chơi gục. Không áp dụng cho Raid/Ranked.
   monsterThorns(fight) {
-    const t = this.raid || (this.level && this.level.kind === 'ranked') ? 0 : Effects.mThorns(this.monster);
+    const t = this.raid || this.isDuel() ? 0 : Effects.mThorns(this.monster);
     if (t <= 0 || fight.finished || fight.playerHp <= 0) return false;
     fight.playerHp = Math.max(0, fight.playerHp - t);
     Stage.playerHp(fight.playerHp / fight.maxPlayerHp, fight.playerHp, fight.maxPlayerHp);
@@ -259,7 +260,8 @@ const Adventure = {
     this.note(`Gai góc phản ${dealt} sát thương.`);
     Stage.popup('hero', 'Gai góc', 'thorns');
     if (fight.monsterHp > 0) { Stage.hp(fight.monsterHp / fight.maxMonsterHp, fight.monsterHp, fight.maxMonsterHp); return dealt; }
-    if (this.level && this.level.kind === 'ranked') Ranked.thornWin(fight);
+    if (this.level && this.level.kind === 'pvp') Pvp.thornWin(fight);
+    else if (this.level && this.level.kind === 'ranked') Ranked.thornWin(fight);
     else this.killMonster(fight);
     return dealt;
   },
@@ -268,7 +270,7 @@ const Adventure = {
     if (fight.finished || fight.downed) return;
     const healed = Effects.blessing(fight);
     if (healed > 0) this.note(`Ban phước: hồi ${healed} HP.`);
-    if (!this.raid && !(this.level && this.level.kind === 'ranked') && fight.monsterHp > 0) {   // Ban phước của quái
+    if (!this.raid && !this.isDuel() && fight.monsterHp > 0) {   // Ban phước của quái
       const mh = Effects.mBlessing(fight, this.monster);
       if (mh > 0) this.note(`${this.monster.name} hồi ${mh} HP (Ban phước).`);
     }

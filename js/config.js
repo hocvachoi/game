@@ -150,7 +150,7 @@ CONFIG.GAME = {
   STORY: { GOLD: { start: 100, end: 50 }, STAGE_STEP: 1 },
   WRONG_WAIT_MS: 5000,   // trả lời SAI: chờ bấy lâu (đáp án đúng được tô nổi bật) mới được sang câu mới; mọi chế độ
   KILL_GAP_MS: 1000,   // quái bị hạ mất bấy lâu mới hồi sinh/quái mới xuất hiện (Phiêu lưu/Hầm ngục); câu hỏi kế tiếp hiện NGAY, không chờ
-  KILL_BONUS: { stage: 0.10 },   // stage: cộng dồn thẳng 10% mỗi quái bị hạ
+  KILL_BONUS: { stage: 0.25 },   // stage: cộng dồn thẳng 25% mỗi quái bị hạ
   MIN_LOSE_FACTOR: 0.10,    // thua: thưởng = % sát thương gây cho quái, tối thiểu 10%
   REWARD: {
     repeatFactor: 1,        // Plan không giảm thưởng khi chơi lại; chỉnh <1 nếu muốn chống farm
@@ -164,6 +164,22 @@ CONFIG.GAME = {
     stage: { minCorrectRatio: 0.85, amount: 1 },
     dungeon: { fromMadness: true }   // Crystal hầm ngục chỉ từ quái Điên loạn (GAME.DUNGEON.MADNESS.CRYSTALS mỗi con)
   }
+};
+
+// V6.1 PvP (games/pvp.js). Mục [RULES] phải khớp firestore.rules (match /pvp/... và /pvprank/...; validPvp ở hồ sơ học sinh).
+CONFIG.PVP = {
+  ROUNDS: 3, ROUND_SEC: 120, BETWEEN_SEC: 4,                   // 3 hiệp, mỗi hiệp 2 phút; nghỉ 4 giây giữa hiệp
+  DAILY_MATCHES: 3,                                            // [RULES] tối đa 3 trận/ngày (tính lúc trận bắt đầu)
+  START_STAR: 5, MIN_STAR: 5, WIN_STAR: 2, LOSE_STAR: 1,       // [RULES] sao khởi đầu 5; thắng +2 (hòa tính thắng); thua −1, không xuống dưới 5
+  GOLD: { win: 100, lose: 20, starDiv: 10 },                   // Vàng = floor(base × (1 + sao/starDiv)), sao = sao TRƯỚC trận (làm tròn xuống)
+  CRYSTAL: { win: 1, starDiv: 20 },                            // Crystal khi thắng = floor(1 × (1 + sao/20)); thua = 0
+  MAX_GOLD: 20000, MAX_CRYSTAL: 20,                            // [RULES] trần thưởng mỗi trận (validPvp)
+  LOBBY_LOCK_SEC: 30, LOBBY_JOIN_MAX_SEC: 36, LOBBY_EXPIRE_SEC: 42,   // chờ 30s không hủy được; phòng chờ chỉ vào được khi tuổi < 36s; [RULES] ghi đè phòng cũ sau 40s
+  FLUSH_SEC: 15, MIN_FLUSH_GAP_SEC: 12,                        // [RULES] đồng bộ 15 giây/lần; Rules từ chối hai lần ghi cách nhau < 12 giây
+  IDLE_SEC: 30, IDLE_GRACE_SEC: 6,                             // [RULES] đối thủ im lặng > 36 giây (2 chu kỳ + dự phòng) mà chưa xong → bị xử thua
+  MAX_FLUSH_DAMAGE: 200000,                                    // [RULES] tổng sát thương cộng thêm tối đa mỗi lần gửi
+  MIN_BATTLE_SEC: 30,                                          // [RULES] báo kết quả cách lúc bắt đầu ≥ 30 giây
+  SETTLE_WAIT_SEC: 90, ORPHAN_MIN: 10, CACHE_SEC: 300          // chờ chốt tối đa 90s; trận bỏ dở > 10 phút tính thua; nhớ hồ sơ PvP 5 phút
 };
 
 // RANKED (games/ranked.js): đấu với BẢN CHỤP của một bạn cùng lớp có hạng gần mình (B không cần online). Mọi mục [RULES] phải khớp khối `match /ranked/...` trong rules.

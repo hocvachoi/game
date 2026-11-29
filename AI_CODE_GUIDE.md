@@ -91,7 +91,7 @@ Các script trong `index.html` là script cổ điển, không phải module; ph
 | `games/adventure.js` | Luồng Stage/Dungeon: tải Excel, chiến đấu (sát thương, CRIT, đồng hồ trả lời), xác định thắng/thua và gọi `Player.saveRun`. Hằng số `PASS_RATIO = 0.7` nằm ở đây. `Adventure.guard` (V4) che câu hỏi khi rời trang. | Cầu nối giữa `WorldMap`, `Quiz`, `Stage`, `StageMonster` và `Player`. Chỉ thay đổi ở đây khi yêu cầu liên quan trực tiếp đến vòng chơi ải; không đặt công thức/cấu hình chung ở đây nếu thuộc `config.js`/`player.js`. |
 | `games/boss-battle.js` | **V4:** `Raid` — Boss Raid cả khối, mở 19:00–21:00 VN mỗi ngày (mục 12.9). Dùng lại `Adventure`/`Stage`/`Quiz`; gửi sát thương 1 phút/lần; top 10. | Hằng số ở `CONFIG.RAID`; bảng `[RULES]` khớp khối `match /raids/...` trong `firestore.rules`. Boss: `assets/raid/raid_boss.json`. |
 | `games/ranked.js` | **Giai đoạn 3:** `Ranked` — đấu xếp hạng trong lớp với bản chụp của bạn cùng lớp (mục 12 bên dưới). Dùng lại `Adventure`/`Stage`/`Quiz`; có bảng đọc/ghi ở đầu file. | Hằng số ở `CONFIG.RANKED`; mục `[RULES]` khớp khối `match /ranked/...` trong `firestore.rules`. |
-| `games/pvp.js` | Hiện chỉ có chú thích về ý tưởng PvP; chưa có triển khai. | Không sửa như thể đã có gameplay PvP. Đây là tính năng chưa hoạt động. |
+| `games/pvp.js` | PvP V6.1 (đấu 1–1 trực tuyến cùng khối, 3 hiệp; điểm `Star_PvP`; đồng bộ 15 giây qua tài liệu `pvp/m_<khối>_<R>`). Xem mục "V6.1 - Chế độ PvP" cuối file. | Giữ khớp `CONFIG.PVP` (js/config.js) và `match /pvp`, `match /pvprank`, `validPvp` trong `firestore.rules`. |
 
 ### `assets/` và `questions/`
 
@@ -174,14 +174,14 @@ Khi thêm hoặc đổi ảnh/animation: giữ đúng quy ước class, số fra
 - Khi thêm JS, giữ đúng thứ tự phụ thuộc trong `index.html`.
 - Dùng đường dẫn asset tương đối từ thư mục website; xác nhận file thực sự tồn tại và URL trả thành công trước khi sửa hiệu ứng.
 - Firebase Rules là giới hạn bảo mật thật sự cho Firestore. Kiểm tra phía trình duyệt chỉ hỗ trợ UX, không thay thế Rules.
-- `Plan.md` có yêu cầu/đề xuất chưa triển khai; `pvp.js` chưa là tính năng hoạt động (`boss-battle.js` và `leaderboard.js` đã hoạt động từ V4).
+- `Plan.md` có yêu cầu/đề xuất chưa triển khai; `pvp.js` chưa là tính năng hoạt động (`boss-battle.js`, `leaderboard.js` đã hoạt động từ V4; `pvp.js` từ V6.1).
 - README có các đoạn mô tả thuộc phiên bản khác nhau. Nếu chúng mâu thuẫn, đối chiếu `main.js`, module nghiệp vụ và `firestore.rules`; cập nhật README nếu thay đổi ảnh hưởng hướng dẫn sử dụng.
 - Không có `package.json` hoặc bộ test tự động trong cấu trúc hiện tại. Có thể chạy website bằng HTTP server cục bộ (hướng dẫn trong `README.md`) và xác minh trực tiếp trên trình duyệt.
 
 ## 6. Ghi chú triển khai so với tài liệu
 
-- `index.html` nạp `games/adventure.js` và `games/boss-battle.js` (V4); `games/pvp.js` không được nạp và vẫn là placeholder.
-- `js/leaderboard.js` và `games/boss-battle.js` được nạp và hoạt động (mục 9, 12). PvP vẫn là placeholder.
+- `index.html` nạp `games/adventure.js`, `games/boss-battle.js` (V4), `games/ranked.js` và `games/pvp.js` (V6.1).
+- `js/leaderboard.js` và `games/boss-battle.js` được nạp và hoạt động (mục 9, 12). PvP: xem mục V6.1.
 - Asset nhân vật hiện được tổ chức theo thư mục riêng và có JSON hướng dẫn riêng. Kiểm tra thư mục thực tế trước khi chọn nhân vật; không mặc định mỗi class chỉ có một biến thể.
 - **Tương thích runtime (V3):** `js/stage-monster.js` đã đọc `assets/monsters/<key>/<key>.json`; `CONFIG.CHARACTERS` đăng ký đủ 6 nhân vật nhưng chỉ nhân vật có JSON hợp lệ **và** đủ file ảnh mới xuất hiện trong danh sách chọn. Hiện `Magical_F` và `Warrior_M` bị loại vì `character.json` trỏ tới file ảnh không có trong thư mục (thư mục chứa ảnh tên `Magical_M_*`/`Warrior_F_*`). Các thư mục quái `Bandits`, `Drowner`, `devil_bird`, `giant_slime`, `killer_bat` đang trống nên chưa dùng được; `assets/monsters/monster.json` là file cũ không còn được đọc.
 - `README.md` chứa hướng dẫn cũ và mới nối tiếp nhau; dùng luồng/code hiện tại làm căn cứ khi rà soát phần lưu Firestore, tiến trình và phần thưởng.
@@ -494,4 +494,32 @@ Cũ: `Reduce DMG` (giảm sát thương nhận), `Increase DMG` (tăng sát thư
 - Máy không chạy hoạt ảnh: thông báo rớt đồ là chữ tĩnh (`note`); thêm bộ hẹn giờ dự phòng cho các chỗ chờ `animationend` (`sprites.js` ×3, `boss-battle.js` ×1).
 
 **v5.27 — Vàng / Crystal rớt khai báo riêng từng ải như vật phẩm:** trong `drops[]` của mỗi `stage_rewards[]` / `dungeon_rewards[]` dùng id dành riêng `gold` và `crystal`: `{"itemId":"gold","chance":0.3,"min":20,"max":40}` (Vàng ngẫu nhiên min..max) và `{"itemId":"crystal","chance":0.01,"amount":1}`. Mỗi mục roll RIÊNG mỗi quái như trang bị; mỗi ải/hầm ngục có số riêng; có thể khai báo nhiều mục gold/crystal. Không nhân hệ số tầng. Cách `reward.gold` / `reward.crystal` (v5.26) vẫn chạy. `validRewards` trong `config.js` không phải sửa (mục vẫn có `itemId` + `chance` 0..1); cảnh báo ở Console qua `Drops.validate`; `Drops.describe(reward)` in tóm tắt tỉ lệ.
-**V6.1 - Chế độ PvP:**
+**V6.1 - Chế độ PvP:** 
+- Chiến đấu giữa 2 người chơi cùng khối đang online
+- Bộ câu hỏi lấy từ dungeon 1 và 2 của khối (Ranked cũng sử dụng bộ câu hỏi này)
+- Tạo room ngẫu nhiên khi chưa có phòng. người khác(B) sẽ đưa vào room trống để thi đấu.
+- Trận đấu có 3 hiệp. 1 người chơi có HP=0 hoặc hết 2 phút thì kết thúc 1 hiệp. Thắng 2/3 hiệp là người thắng cuối cùng. Trường hợp gửi DMG về khiên 2 người chơi đều về 0HP thì DMG ai to hơn sẽ thắng hiệp đó.
+- Ghép trận: tạo room sẽ chờ trong 30s (không thoát). sau đó có thể huỷ.
+- Đồng bộ: sửu dụng tính dồn dmg như đánh boss raid. thời gian cập nhật là 15s
+- giới hạn trận: 5 trận/ngày.
+- Màn chiến đấu tương tự ranked. 
+- Damage: như công thức hiện tại.
+- Không gửi sát thương sau mỗi đợt cập nhật sẽ xử thua.
+- Thưởng: CHƯA tạo Bảng xếp hạng.Thắng: +2 điểm Hạng (Star), 100*(1+star/10) vàng, 1*(1+star/20) crystal. Thua: -1 điểm Hạng(min=5),20*(1+star/10) vàng, 0 crystal.
+- Trần đọc ghi cho phép (300 trận < 20000 đọc/7000 ghi).
+- Chống gian lận, theo mẫu từ boss raid và ranked.
+- KHÔNG thay thế ranked.
+- Gộp nút cửa hàng chung với tui đồ. Thêm nút pvp. Sử dụng icon `pvp.png`.
+
+### V6.1 - PvP đã triển khai (games/pvp.js)
+Quyết định đã chốt (bổ sung cho danh sách trên):
+- Đồng bộ 15 giây, chỉ ghi khi có thay đổi (sát thương/trả lời mới); mỗi chu kỳ 1 đọc + (0|1) ghi. Trần đọc/ghi được nâng so với dự kiến 300 trận < 20000 đọc / 7000 ghi.
+- Trả lời sai: bị tấn công ngay, KHÔNG có đồng hồ trả lời. Khi có sát thương của đối thủ gửi tới: phát hoạt ảnh đối thủ tấn công.
+- HP đầy lại mỗi hiệp; mỗi hiệp đảo lại bộ câu hỏi (Dungeon_1 + Dungeon_2 của khối), hai người không cần cùng câu. Hòa sát thương = hòa hiệp; hết 2 phút: %HP cao hơn thắng; thắng 2 hiệp đầu bỏ hiệp 3; tổng hòa = cả hai tính là thắng.
+- Đối thủ không ghi quá 36 giây (2 chu kỳ 30s + 6s dự phòng) mà chưa xong → bị xử thua cả trận (X = 2, Rules kiểm tra bằng giờ máy chủ). Bỏ trận/rời giữa trận = thua (−1 sao, không Vàng). Tính vào giới hạn **3 trận/ngày**.
+- Phòng chờ: `pvp/lobby_<khối>` (1 phòng/khối), chờ 30s không hủy được; không dọn phòng cũ (bị ghi đè). Người tạo phòng nghe bằng onSnapshot (không thăm dò).
+- Điểm: trường `Star_PvP` trong `pvprank/<khối>` ({ <UID>: { N, Star_PvP, D, Cnt, Rs, Wn, LS, LE } }), khởi đầu 5, thắng +2, thua −1 (tối thiểu 5). Thưởng: thắng floor(100×(1+sao/10)) Vàng + floor(1×(1+sao/20)) Crystal; thua floor(20×(1+sao/10)) Vàng. Sao tính TRƯỚC trận.
+- UI: nút PvP (assets/ui/pvp.png) thay nút Cửa hàng trên bản đồ (Cửa hàng vào qua tab trong màn Trang bị); hộp thoại PvP hiện sao và số trận trong ngày. Chưa có bảng xếp hạng PvP.
+File liên quan: `games/pvp.js`, `js/config.js` (CONFIG.PVP), `games/adventure.js` (level.kind 'pvp', `isDuel()`, `Pvp.thornWin`), `js/main.js`, `index.html`, `css/style.css`, `firestore.rules` (**phải đăng lại lên Firebase**).
+- Đồng bộ HP (chốt): mỗi lần gửi = { DMG gây ra | DMG nhận } cộng dồn từng hiệp (D1..D3 | S1..S3; S có thể âm do hồi máu). Máy kia trừ HP đối thủ theo D và trừ HP người gửi theo S. Sát thương nhận từ đối thủ được trừ THẲNG vào HP, không qua hiệu ứng nào của hai bên; hiệu ứng tấn công/hồi máu của mỗi người chạy trên máy họ (đi qua S).
+- Báo hạ ngay: trường K1..K3 (0 | 1 = người gửi bị hạ | 2 = người gửi tung đòn hạ đối thủ). Ghi ngay không chờ chu kỳ 15s (Rules miễn khoảng cách 12s cho đúng lần đổi K, tối đa 6 lần/trận); máy nhận (nghe bằng onSnapshot) phát hoạt ảnh đòn kết liễu rồi kết thúc hiệp. K = 1 là bản tin có thẩm quyền vì chỉ chủ HP biết HP chính xác.
