@@ -12,7 +12,7 @@
 //    con số nhỏ gắn nickname lấy từ bảng top 10 (đọc lúc bắt đầu + khi mở bảng, KHÔNG thêm lượt đọc nào khác). Tổng đúng dữ liệu thật,
 //    từng con số/nickname chỉ là MINH HỌA (không biết thật sự ai đánh bao nhiêu).
 //  - Chỉ TOP 10 sát thương được xếp hạng/hiển thị (truy vấn limit 10, chỉ khi mở bảng) và được thưởng; ngoài top 10 không xếp hạng.
-//  - Boss đánh người chơi khi trả lời sai VÀ phản công mỗi COUNTER_SEC (20) giây theo đồng hồ đếm ngược tại trình duyệt, KHÔNG đồng bộ. Bị hạ gục → hồi sinh sau REVIVE_SEC giây.
+//  - Boss đánh người chơi khi trả lời sai VÀ phản công theo ANSWER_TIMEOUT_SEC trong JSON của Boss (theo đồng hồ đếm ngược tại trình duyệt, KHÔNG đồng bộ). Bị hạ gục → hồi sinh sau REVIVE_SEC giây.
 // Dữ liệu: raids/<khối>_<yyyymmdd>_<1|2> = { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt? } (StartAt/DefeatedAt do máy chủ ghi);
 //          raids/<id>/players/<UID> = { Nickname, Damage, LastFlush }.
 // Phần thưởng: giáo viên chốt ở trang admin (phiếu rewards/<UID>/vouchers/raid_<id>) theo hạng sát thương top 10.
@@ -164,6 +164,10 @@ const Raid = {
     const boss = { ...data, key: 'raid_' + entry.key, stats: { CRIT: 0, ...data.stats } };
     return (this.cache.boss[entry.key] = Monster.create(boss));
   },
+  counterSec() {
+    const seconds = Number(this.bossDef && this.bossDef.ANSWER_TIMEOUT_SEC);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : CONFIG.GAME.ANSWER_TIMEOUT_SEC;
+  },
   bossTitle() { return String((this.bossDef && this.bossDef.name) || `Boss ${this.slot}`).toUpperCase(); },
   bossBackground() { return (this.bossDef && this.bossDef.background) || this.world.stages[0].background; },   // mỗi Boss có thể khai báo "background" riêng
   // Câu hỏi BOSS RAID = Dungeon_1.xlsx + Dungeon_2.xlsx của thế giới (khối) đó (1 lần tải mỗi phiên). Dùng đường dẫn `world.dungeons[].file`.
@@ -298,7 +302,7 @@ const Raid = {
     this.bindBar();
     this.clearFx();
     $('#raid-bar').hidden = false; $('#raid-top').hidden = true;
-    this.nextCounterAt = Date.now() + this.R().COUNTER_SEC * 1000;
+    this.nextCounterAt = Date.now() + this.counterSec() * 1000;
     this.ultDone = this.ultStage();   // vào trễ: không bù các kỹ năng cuối đã tung
     clearInterval(this.tick);
     this.tick = setInterval(() => this.onTick(), 1000);
@@ -397,14 +401,14 @@ const Raid = {
     stage.append(n);
     stage.classList.add('is-ult'); setTimeout(() => stage.classList.remove('is-ult'), 700);
   },
-  // Phản công: đếm ngược ở trình duyệt, mỗi COUNTER_SEC giây Boss đánh người chơi (tab bị ẩn/throttle: bù lần bỏ lỡ, tối đa 5 lần).
+  // Phản công: đếm ngược ở trình duyệt theo ANSWER_TIMEOUT_SEC của Boss (tab bị ẩn/throttle: bù lần bỏ lỡ, tối đa 5 lần).
   counterTick() {
-    const A = Adventure, fight = A.combat, label = $('#raid-counter'), R = this.R();
+    const A = Adventure, fight = A.combat, label = $('#raid-counter'), intervalMs = this.counterSec() * 1000;
     if (!fight || fight.finished) return;
-    if (fight.downed) { this.nextCounterAt = Date.now() + R.COUNTER_SEC * 1000; label.textContent = '💀 Chờ hồi sinh…'; return; }
+    if (fight.downed) { this.nextCounterAt = Date.now() + intervalMs; label.textContent = '💀 Chờ hồi sinh…'; return; }
     let hits = 0;
     while (Date.now() >= this.nextCounterAt && hits < 5 && !fight.downed) {
-      this.nextCounterAt += R.COUNTER_SEC * 1000; hits++;
+      this.nextCounterAt += intervalMs; hits++;
       const hit = A.monsterHit(fight, false);
       Stage.fx(false, 0, 0, () => {
         if (!this.running || A.combat !== fight || fight.finished || fight.downed) return;
@@ -416,7 +420,7 @@ const Raid = {
         A.afterTurn(fight);
       });
     }
-    if (Date.now() >= this.nextCounterAt) this.nextCounterAt = Date.now() + R.COUNTER_SEC * 1000;   // bỏ lỡ quá 5 lần: bỏ phần còn lại
+    if (Date.now() >= this.nextCounterAt) this.nextCounterAt = Date.now() + intervalMs;   // bỏ lỡ quá 5 lần: bỏ phần còn lại
     const left = Math.max(0, Math.ceil((this.nextCounterAt - Date.now()) / 1000));
     label.textContent = `⚔ Phản công sau ${left}s`;
     label.classList.toggle('is-low', left <= 5);
@@ -478,7 +482,7 @@ const Raid = {
     clearTimeout(this.reviveTimer);
     this.reviveTimer = setTimeout(() => {
       if (!this.running || fight.finished) return;
-      fight.downed = false; fight.playerHp = fight.maxPlayerHp; this.nextCounterAt = Date.now() + this.R().COUNTER_SEC * 1000;
+      fight.downed = false; fight.playerHp = fight.maxPlayerHp; this.nextCounterAt = Date.now() + this.counterSec() * 1000;
       document.getElementById('hero').classList.remove('dead');
       Stage.playerHp(1, fight.maxPlayerHp, fight.maxPlayerHp);
     }, ms);

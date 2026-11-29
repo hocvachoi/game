@@ -150,7 +150,7 @@ CONFIG.GAME = {
   STORY: { GOLD: { start: 100, end: 50 }, STAGE_STEP: 1 },
   WRONG_WAIT_MS: 5000,   // trả lời SAI: chờ bấy lâu (đáp án đúng được tô nổi bật) mới được sang câu mới; mọi chế độ
   KILL_GAP_MS: 1000,   // quái bị hạ mất bấy lâu mới hồi sinh/quái mới xuất hiện (Phiêu lưu/Hầm ngục); câu hỏi kế tiếp hiện NGAY, không chờ
-  KILL_BONUS: { stage: 0.25 },   // stage: cộng dồn thẳng 25% mỗi quái bị hạ
+  KILL_BONUS: { stage: 0.10 },   // stage: cộng dồn thẳng 10% mỗi quái bị hạ
   MIN_LOSE_FACTOR: 0.10,    // thua: thưởng = % sát thương gây cho quái, tối thiểu 10%
   REWARD: {
     repeatFactor: 1,        // Plan không giảm thưởng khi chơi lại; chỉnh <1 nếu muốn chống farm
@@ -189,6 +189,7 @@ CONFIG.RANKED = {
   WIN_BASE: 10,            // [RULES] thắng được WIN_BASE + max(0, điểm B − điểm A)
   MAX_DIFF: 100,           // [RULES] trần phần chênh lệch được cộng (chặn báo thắng gian lận với đối thủ cực mạnh)
   RANK_RANGE: 10,          // chọn B ngẫu nhiên trong ±RANK_RANGE hạng quanh A (cả trên lẫn dưới)
+  LEVEL_RANGE: 10,         // ghép tự động ưu tiên B lệch cấp ≤ LEVEL_RANGE so với A (chỉ lọc trong tài liệu lớp đã đọc: không tốn thêm đọc/ghi)
   MIN_BATTLE_SEC: 10,      // [RULES] báo thắng phải cách lúc bắt đầu ≥ ngần này giây
   CACHE_SEC: 300,          // dùng lại tài liệu lớp đã đọc trong 5 phút khi mở bảng (chỉ ở trình duyệt)
   TOP: 10                  // chỉ top 10 được hiển thị/xếp hạng/thưởng

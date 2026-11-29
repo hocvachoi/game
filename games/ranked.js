@@ -1,6 +1,11 @@
 // V4: RANKED — đấu với BẢN CHỤP của một bạn cùng lớp (B) có hạng gần mình; B không cần online. Hoạt động như đánh quái ở Ải:
 // A trả lời đúng → gây sát thương lên B; A trả lời sai hoặc hết đồng hồ → B đánh A; HP A về 0 trước = THUA, HP B về 0 trước = THẮNG
 // (không cần hết bộ câu hỏi; câu hỏi lặp từ TẤT CẢ ải của khối). Thắng được CONFIG.RANKED.WIN_BASE + max(0, điểm B − điểm A) điểm; thua không mất điểm.
+// B (bản chụp bị đánh) KHÔNG bị trừ/cộng điểm và không bị báo gì: rules chỉ cho mỗi người ghi trường của chính mình, B chỉ là dữ liệu để A đánh.
+// GHÉP ĐỐI THỦ: (1) ghép tự động trong ±RANK_RANGE hạng, ưu tiên lệch cấp ≤ LEVEL_RANGE; không có thì (2) bất kỳ ai trong lớp lệch cấp ≤ LEVEL_RANGE, hạng gần nhất;
+//   không có nữa thì (3) quay về ±RANK_RANGE hạng, ưu tiên cấp gần nhất. (2) THÁCH ĐẤU: mỗi dòng top 10 (trừ chính mình) có nút "Thách đấu" → đánh đúng bản chụp người đó;
+//   tính vào DAILY_MATCHES như trận thường, điểm thắng vẫn WIN_BASE + min(MAX_DIFF, chênh điểm). Cả hai chỉ lọc/chọn trong tài liệu lớp ĐÃ ĐỌC → KHÔNG tốn thêm đọc/ghi (vẫn 1 transaction: 1 đọc + 1 ghi).
+// Lưu ý: Lv/trang bị của B là bản chụp lúc B bắt đầu trận gần nhất hoặc vào Ranked, có thể cũ nếu B lâu không chơi (chấp nhận để không tốn ghi).
 //
 // DỮ LIỆU: MỘT tài liệu cho mỗi lớp: ranked/<khối>_<số lớp> (vd ranked/6_5) = { <UID>: { N, Lv, Ch, Eq, Pt, D, Cnt, Win, LS, B }, ... }
 //   N nickname · Lv cấp · Ch nhân vật (vd Archer_F, có nghề) · Eq trang bị đang mặc · Pt điểm · D ngày VN (yyyymmdd) · Cnt số trận đã BẮT ĐẦU hôm nay ·
@@ -99,6 +104,12 @@ const Ranked = {
       const row = el('div', 'rank-row' + (r.uid === Player.uid ? ' is-me' : '') + (i < 3 ? ' is-top' : ''));
       row.append(el('span', 'rank-pos', medals[i] || String(i + 1)), el('span', 'rank-name', `${r.N}${r.uid === Player.uid ? ' (bạn)' : ''}`),
         el('span', 'rank-lv', `Lv ${r.Lv}`), el('span', 'rank-score', `${r.Pt} điểm`));
+      if (r.uid !== Player.uid) {   // Thách đấu: đánh đúng bản chụp của người này (chỉ top 10 có nút)
+        const challenge = el('button', 'btn rank-challenge', 'Thách đấu');
+        challenge.type = 'button'; challenge.disabled = left <= 0;
+        challenge.title = `Thách đấu ${r.N}`; challenge.onclick = () => this.find(r.uid);
+        row.append(challenge);
+      }
       return row;
     }));
     const find = $('#ranked-find'), others = rows.length - 1;
@@ -106,14 +117,36 @@ const Ranked = {
     $('#ranked-status').classList.remove('is-error');
     $('#ranked-status').textContent = left <= 0 ? 'Hôm nay bạn đã đủ số trận Ranked. Hẹn bạn ngày mai!'
       : others < 1 ? 'Chưa có đối thủ: lớp bạn cần ít nhất một bạn khác vào Ranked.'
-        : `Chỉ top ${this.C().TOP} có hạng. Đối thủ là một bạn cùng lớp trong khoảng ±${this.C().RANK_RANGE} hạng quanh bạn.`;
+        : `Chỉ top ${this.C().TOP} có hạng. Tìm đối thủ: bạn cùng lớp trong ±${this.C().RANK_RANGE} hạng, ưu tiên lệch cấp ≤ ${this.C().LEVEL_RANGE}. Hoặc bấm "Thách đấu" ở top ${this.C().TOP}.`;
+  },
+
+  // Chọn đối thủ: chỉ dùng dữ liệu lớp ĐÃ có trong transaction (không thêm đọc/ghi).
+  pick(list) { return list[Math.floor(Math.random() * list.length)]; },
+  pickChallenge(rows, targetUid, uid) {
+    const idx = rows.findIndex(r => r.uid === targetUid);
+    if (targetUid === uid || idx < 0 || idx >= this.C().TOP) throw new Error('Bạn này không còn trong top ' + this.C().TOP + '. Hãy mở lại bảng xếp hạng.');
+    return rows[idx];
+  },
+  pickAuto(rows, myIdx, myLv) {
+    const C = this.C(), near = r => Math.abs((Number(r.Lv) || 1) - myLv) <= C.LEVEL_RANGE;
+    const rankPool = rows.slice(Math.max(0, myIdx - C.RANK_RANGE), myIdx + C.RANK_RANGE + 1).filter((r, k, arr) => r.uid !== Player.uid);
+    // (1) trong ±hạng và lệch cấp ≤ LEVEL_RANGE
+    const t1 = rankPool.filter(near);
+    if (t1.length) return this.pick(t1);
+    // (2) cả lớp, lệch cấp ≤ LEVEL_RANGE, hạng gần mình nhất
+    const t2 = rows.map((r, k) => ({ r, d: Math.abs(k - myIdx) })).filter(x => x.r.uid !== Player.uid && near(x.r));
+    if (t2.length) { const dmin = Math.min(...t2.map(x => x.d)); return this.pick(t2.filter(x => x.d === dmin)).r; }
+    // (3) như cũ: trong ±hạng, cấp gần nhất
+    if (!rankPool.length) throw new Error('Chưa có đối thủ trong lớp.');
+    const gap = r => Math.abs((Number(r.Lv) || 1) - myLv), gmin = Math.min(...rankPool.map(gap));
+    return this.pick(rankPool.filter(r => gap(r) === gmin));
   },
 
   // ----- tìm đối thủ + bắt đầu trận (1 transaction: đọc tài liệu lớp, ghi bản chụp mới + số trận + B) -----
-  async find() {
+  async find(challengeUid) {
     if (this.busy) return;
     this.busy = true; $('#ranked-find').disabled = true;
-    const status = $('#ranked-status'); status.classList.remove('is-error'); status.textContent = 'Đang tìm đối thủ…';
+    const status = $('#ranked-status'); status.classList.remove('is-error'); status.textContent = challengeUid ? 'Đang gửi lời thách đấu…' : 'Đang tìm đối thủ…';
     try {
       const world = WorldMap.world;
       if (!world) throw new Error('Chưa tải được bản đồ của khối.');
@@ -126,9 +159,7 @@ const Ranked = {
         const cnt = this.matchesToday(me, today);
         if (cnt >= C.DAILY_MATCHES) throw new Error('Hôm nay bạn đã đủ số trận Ranked.');
         const rows = this.rows(data), i = rows.findIndex(r => r.uid === uid);
-        const pool = rows.slice(Math.max(0, i - C.RANK_RANGE), i + C.RANK_RANGE + 1).filter(r => r.uid !== uid);
-        if (!pool.length) throw new Error('Chưa có đối thủ trong lớp.');
-        const opp = pool[Math.floor(Math.random() * pool.length)];
+        const opp = challengeUid ? this.pickChallenge(rows, challengeUid, uid) : this.pickAuto(rows, i, Player.snapshot().Lv);
         const next = { ...Player.snapshot(), Pt: me.Pt, D: today, Cnt: cnt + 1, Win: me.D === today ? me.Win || 0 : 0, LS: firebase.firestore.FieldValue.serverTimestamp(), B: opp.uid };
         t.update(ref, { [uid]: next });
         this.doc = { ...data, [uid]: { ...next, LS: null } };

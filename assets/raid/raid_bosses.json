@@ -4,6 +4,26 @@
     {
       "key": "raid_boss",
       "file": "assets/raid/raid_boss.json"
+    },
+    {
+      "key": "dragon_emperor",
+      "file": "assets/raid/dragon_emperor.json"
+    },
+        {
+      "key": "dark_adam",
+      "file": "assets/raid/dark_adam.json"
+    },
+    {
+      "key": "demon_king",
+      "file": "assets/raid/demon_king.json"
+    },
+    {
+      "key": "old_god",
+      "file": "assets/raid/old_god.json"
+    },
+    {
+      "key": "thunder_god",
+      "file": "assets/raid/thunder_god.json"
     }
   ]
 }

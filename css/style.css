@@ -1002,3 +1002,6 @@ select.reveal,.slot.reveal{outline:3px solid #ffd23f;outline-offset:-1px}
 .reward-chip.is-story{border-color:var(--c-gold)}
 /* [v6.1] PvP: chừa chỗ cho thanh trạng thái (dùng lại #raid-bar) phía trên thẻ câu hỏi; sprite KHÔNG phóng to như Boss Raid. */
 #screen-game.is-pvp #quiz.quiz{margin-top:48px}
+/* [v6.1] Ranked: nút Thách đấu ở cuối mỗi dòng top 10 (cột thứ 5). */
+#ranked-top .rank-row{grid-template-columns:40px 1fr auto auto auto}
+#ranked-top .rank-challenge{padding:2px 10px;font-size:14px;min-height:0;margin:0}

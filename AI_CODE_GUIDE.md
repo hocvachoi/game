@@ -523,3 +523,8 @@ Quyết định đã chốt (bổ sung cho danh sách trên):
 File liên quan: `games/pvp.js`, `js/config.js` (CONFIG.PVP), `games/adventure.js` (level.kind 'pvp', `isDuel()`, `Pvp.thornWin`), `js/main.js`, `index.html`, `css/style.css`, `firestore.rules` (**phải đăng lại lên Firebase**).
 - Đồng bộ HP (chốt): mỗi lần gửi = { DMG gây ra | DMG nhận } cộng dồn từng hiệp (D1..D3 | S1..S3; S có thể âm do hồi máu). Máy kia trừ HP đối thủ theo D và trừ HP người gửi theo S. Sát thương nhận từ đối thủ được trừ THẲNG vào HP, không qua hiệu ứng nào của hai bên; hiệu ứng tấn công/hồi máu của mỗi người chạy trên máy họ (đi qua S).
 - Báo hạ ngay: trường K1..K3 (0 | 1 = người gửi bị hạ | 2 = người gửi tung đòn hạ đối thủ). Ghi ngay không chờ chu kỳ 15s (Rules miễn khoảng cách 12s cho đúng lần đổi K, tối đa 6 lần/trận); máy nhận (nghe bằng onSnapshot) phát hoạt ảnh đòn kết liễu rồi kết thúc hiệp. K = 1 là bản tin có thẩm quyền vì chỉ chủ HP biết HP chính xác.
+
+### Ranked: thách đấu top 10 + ghép theo cấp (V6.1)
+- Mỗi dòng top 10 (trừ chính mình) có nút "Thách đấu" → `Ranked.find(uid)` đánh đúng bản chụp của người đó; tính vào 5 trận/ngày, không giới hạn số lần thách cùng một người, điểm thắng giữ công thức cũ (10 + min(100, chênh điểm)). Người bị thách (B) không bị trừ/cộng điểm.
+- Ghép tự động: (1) ±10 hạng và lệch cấp ≤ `CONFIG.RANKED.LEVEL_RANGE` (10); (2) không có thì cả lớp lệch cấp ≤ 10, hạng gần nhất; (3) không có nữa thì ±10 hạng, cấp gần nhất.
+- Không tốn thêm đọc/ghi (chỉ lọc trong tài liệu lớp đã đọc; vẫn 1 transaction = 1 đọc + 1 ghi). Không đổi rules. Lv/trang bị của B là bản chụp có thể cũ (chấp nhận).

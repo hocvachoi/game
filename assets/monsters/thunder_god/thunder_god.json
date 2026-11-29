@@ -1,15 +1,19 @@
 {
-  "name": "Thunder_God",
+  "name": "Thầm sấm sét",
   "attackStyle": "melee",
   "Type": "Legendary",
   "Class":"Warrior",
-  "stats": {
-    "HP": 500,
-    "ATK": 70,
-    "DEF": 40,
-    "CRIT": 0
+  "effects":{
+    "type": "Holyshield",
+    "value": 15
   },
-  "ANSWER_TIMEOUT_SEC": 15,
+  "stats": {
+    "HP": 3500,
+    "ATK": 700,
+    "DEF": 400,
+    "CRIT": 25
+  },
+  "ANSWER_TIMEOUT_SEC": 20,
   "sprites": {
     "idle": {
      "src": "assets/monsters/thunder_god/thunder_god_idle.png",
