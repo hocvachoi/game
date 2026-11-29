@@ -51,12 +51,12 @@
         {
           "type": "item",
           "id": "royal_emblem",
-          "weight": 5
+          "weight": 5.5
         },
         {
           "type": "item",
           "id": "warlord_axe",
-          "weight": 1
+          "weight": 0.5
         }
       ]
     },
@@ -106,12 +106,12 @@
         {
           "type": "item",
           "id": "royal_emblem",
-          "weight": 5
+          "weight": 5.5
         },
         {
           "type": "item",
-          "id": "chaos_book",
-          "weight": 1
+          "id": "chaos_spellbook",
+          "weight": 0.5
         }
       ]
     },
@@ -161,12 +161,12 @@
         {
           "type": "item",
           "id": "royal_emblem",
-          "weight": 5
+          "weight": 5.5
         },
         {
           "type": "item",
           "id": "hell_kunai",
-          "weight": 1
+          "weight": 0.5
         }
       ]
     }
