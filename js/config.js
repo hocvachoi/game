@@ -280,7 +280,7 @@ CONFIG.STACK_MAX = 10;
 // Phí quay: lượt đầu trong ngày COST_BASE Gold, mỗi lượt sau +COST_STEP (đổi trong wheel.json → "cost"); MAX_COST là trần phí [RULES: Gold giảm tối đa 2000 mỗi lượt quay].
 CONFIG.WHEEL = { SPINS_PER_DAY: 5, MAX_GOLD: 5000, MAX_CRYSTAL: 10, MIN_GAP_SEC: 3, COST_BASE: 500, COST_STEP: 100, MAX_COST: 2000 };
 // Giá BÁN cho NPC của vật phẩm CHỈ RƠI (không ghi giá, không mua được trong Cửa hàng): theo phẩm chất, tính bằng Crystal (không có Gold).
-CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 5, legendary: 10, divine: 5 };
+CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 2, legendary: 4, divine: 15 };
 // Giới hạn thời gian chơi mỗi ngày (giờ Việt Nam), đếm ở trình duyệt (js/playtime.js).
 CONFIG.PLAYTIME = { LIMIT_SEC: 3 * 3600, WARN_SEC: 600, IDLE_SEC: 120 };
 CONFIG.SELL_RATIO = 0.5;
