@@ -1,5 +1,5 @@
 {
-  "_help": "CỐT TRUYỆN. Khóa cấp 1 = thư mục World (World1…World4), cấp 2 = key ải (Stage_1…). start_stage: phát khi VÀO ải (trước câu hỏi đầu tiên). end_stage: phát khi VƯỢT ải rồi bấm 'Về bản đồ'. Mỗi lời thoại: who (nhân vật nói), text (nội dung; \\n = xuống dòng), tùy chọn name (tên hiển thị), side ('left' | 'right'; mặc định: học sinh bên trái, NPC/quái bên phải). who = 'player' là nhân vật học sinh đang chọn (tên hiển thị = nickname). who khác: tra trong 'characters' bên dưới; nếu không có thì tự tìm assets/monsters/<who>/<who>.json rồi assets/characters/<who>/character.json (lấy ảnh *_idle.png trong đó). Ải không khai báo thì không có hội thoại.",
+  "_help": "{nick} {name}. CỐT TRUYỆN. Khóa cấp 1 = thư mục World (World1…World4), cấp 2 = key ải (Stage_1…). start_stage: phát khi VÀO ải (trước câu hỏi đầu tiên). end_stage: phát khi VƯỢT ải rồi bấm 'Về bản đồ'. Mỗi lời thoại: who (nhân vật nói), text (nội dung; \\n = xuống dòng), tùy chọn name (tên hiển thị), side ('left' | 'right'; mặc định: học sinh bên trái, NPC/quái bên phải). who = 'player' là nhân vật học sinh đang chọn (tên hiển thị = nickname). who khác: tra trong 'characters' bên dưới; nếu không có thì tự tìm assets/monsters/<who>/<who>.json rồi assets/characters/<who>/character.json (lấy ảnh *_idle.png trong đó). Ải không khai báo thì không có hội thoại.",
   "characters": {
     "merie": { "name": "Merie", "src": "assets/npc/merie_idle.png" },
     "noname": { "name": "", "src": "" },
@@ -105,8 +105,8 @@
         { "who": "noname", "text": "bạn đi đến sát đầm lầy, dùng hết sức để cứu chị Merie" },
         { "who": "player", "text": "Chị Merie, chị ổn chứ?" },
         { "who": "merie", "text": "Ạc...ạc...Cảm ơn ngài!" },
-        { "who": "player", "text": "Cứ gọi em là {name}..."},
-        { "who": "merie", "text": "~ cười ~ Cảm ơn em, {name}"}
+        { "who": "player", "text": "Cứ gọi em là {nick}..."},
+        { "who": "merie", "text": "~ cười ~ Cảm ơn em, {nick}"}
       ]
     }
   },
@@ -190,8 +190,8 @@
         { "who": "noname", "text": "bạn đi đến sát đầm lầy, dùng hết sức để cứu chị Merie" },
         { "who": "player", "text": "Chị Merie, chị ổn chứ?" },
         { "who": "merie", "text": "Ạc...ạc...Cảm ơn ngài!" },
-        { "who": "player", "text": "Cứ gọi em là {name}..."},
-        { "who": "merie", "text": "~ cười ~ Cảm ơn em, {name}"}
+        { "who": "player", "text": "Cứ gọi em là {nick}..."},
+        { "who": "merie", "text": "~ cười ~ Cảm ơn em, {nick}"}
       ]
     },
     "Stage_5":{
@@ -268,11 +268,11 @@
       ],
       "end_stage": [
         { "who": "player", "text": "Phù...Cuối cùng..." },
-        { "who": "merie", "text": "{name}, Em ổn chứ?" },
-        { "who": "noname_tame", "text": "{name} gục xuống bên cạnh Merie, Trước mặt vẫn là bộ giáp bi đi đấy..." },
+        { "who": "merie", "text": "{nick}, Em ổn chứ?" },
+        { "who": "noname_tame", "text": "{nick} gục xuống bên cạnh Merie, Trước mặt vẫn là bộ giáp bi đi đấy..." },
         { "who": "undead_knight", "text": "NHIỆM......VỤ......THẤT......BẠI!" },
         { "who": "noname", "text": "Một nguồn năng lượng từ bộ giáp bay lên, bộ giáp vỡ tan từng mãnh, ánh sáng đã về với thị trấn..." },
-        { "who": "merie", "text": "Thắng rồi, em giỏi lắm. Centaur, cõng {name} đi ." },
+        { "who": "merie", "text": "Thắng rồi, em giỏi lắm. Centaur, cõng {nick} đi ." },
         { "who": "centaur_tame", "text": "híiii để tôi" },
         { "who": "player", "text": "Cảm ơn mi! Centaur"},
         { "who": "centaur_tame", "text": "úi chùi ui, cảm động quá! híiiii"},
@@ -289,7 +289,7 @@
          { "who": "player", "text": "Em cũng mua một ít trang bị."},
          { "who": "centaur_tame", "text": "Ủa? vậy còn tôi thì sao?...Ê."},
          { "who": "noname", "text": "Từ phía xa, một bóng đen lao đến...Vụt...Hắn cướp lấy túi tiền của Merie và chạy mất."},
-         { "who": "merie", "text": "{name}! Tên kia vừa lấy túi tiền của chúng ta."},
+         { "who": "merie", "text": "{nick}! Tên kia vừa lấy túi tiền của chúng ta."},
          { "who": "player", "text": "Ê! Centaur, Cùng ta chặng hắn lại."},
          { "who": "centaur_tame", "text": "Dám lấy thức ăn của ta, trả lại đây híiiii."},
          { "who": "centaur_tame", "text": "Hí hộc hí hộc, Hết đường chạy rồi, trả lại đây híiii"},
@@ -318,24 +318,96 @@
          { "who": "player", "text": "Mọi người, phía trước cánh cổng."},
          { "who": "centaur_tame", "text": "Cục đá biết đi kìa, ngộ ha híiiii."},
          { "who": "noname", "text": "Từ trên tường thành, những tượng đá bỗng đứng dậy, nhảy xuống chặn đường đội của {name}."},
-         { "who": "merie", "text": "{name}! Cẩn thận."},
+         { "who": "merie", "text": "{nick}! Cẩn thận."},
          { "who": "player", "text": "Ê! Centaur, Yểm trợ ta."},
          { "who": "statue", "text": "GÂU GÂU GÂU! CÓ..KẺ..ĐỘT..NHẬP! "},
-         { "who": "centaur_tame", "text": "Hí hộc hí hộc, Hết đường chạy rồi, trả lại đây híiii"},
-         { "who": "rebel_knight", "text": "Giỏi thì lấy lại đi."}
+         { "who": "player", "text": "Centaur, chuẩn bị tấn công"},
+         { "who": "statue", "text": "CẮN...HẾT...BỌN...CHÚNG...GÂU GÂU GÂU."}
         ],
       "end_stage": [
-        { "who": "player", "text": "Ngươi là hiệp sĩ hoàng gia?" },
-        { "who": "rebel_knight", "text": "Sao ngươi biết?"},
-        { "who": "player", "text": "Quốc huy trên áo của ngươi." },
-        { "who": "merie", "text": "Một hiệp sĩ hoàng gia lại đi trộm vặt á? không thể."},
-        { "who": "rebel_knight", "text": "Muốn làm gì thì làm đi." },
-        { "who": "player", "text": "Ta không làm hại ngươi đâu, nói. Vì sao một hiệp sĩ nhu ngươi lại phải làm việc thấp hèn này" },
-        { "who": "rebel_knight", "text": "Ta không còn là hiệp sĩ nữa. Vị vua mà ta thề phục vụ đã không còn, giờ ta không có chốn nương thân."},
-        { "who": "player", "text": "Ý ngươi là sao?."},
-        { "who": "rebel_knight", "text": "Ta khoogn rõ nhưng Có kẻ cướp ngôi, ai không phục tùng hắn, đều bị truy cùng diệt tận, ta là người duy nhất thoát được với vết thương chí tử."},
-        { "who": "player", "text": "Chị Merie, cho hắn một ít thức ăn...Ngươi đi đi, Ta sẽ đích thân tìm hiểu ngọn nguồn."},
-        { "who": "centaur_tame", "text": "Lên lưng tôi và đến cung điện hoàng gia híiii."}
+        { "who": "statue", "text": "ẲNG ẲNG ẲNG NHIỆM...VỤ..THẤT...BẠI, CHUỒN...LẸ..." },
+        { "who": "player", "text": "Có lẽ tên cướp ngôi đã biết sự hiện diện của chúng ta, phải nhanh lên."},
+        { "who": "merie", "text": "Phía trước giờ càng nguy hiểm hơn, phải hết sức cẩn thận." },
+        { "who": "centaur", "text": "Híiiii.Lên lưng tôi, tiến về phía cung điện."}
+      ]
+    },
+    "Stage_10":{
+      "start_stage":[
+         { "who": "noname", "text": "Một lát sau.....Cả nhóm đã đến trước Ngai vàng." },
+         { "who": "noname", "text": "Ở đó có một bóng người to lớn đang chờ sẵn...." },
+         { "who": "centaur_tame", "text": "Nhìn kía, ở Ngai vàng." },
+         { "who": "merie", "text": "Vậy đây là kẻ cướp ngôi?"},
+         { "who": "mad_jester", "text": "Zy Zy Zy Zy Zy. Phải chính là ta, Vua hề, Zy Ha HA HA"},
+         { "who": "player", "text": "Âm mưu của ngươi là gì? Bọn quái vật hoành hành khắp nơi, đây là lúc mọi người nên đồng lòng."},
+         { "who": "mad_jester", "text": "CÂM MIỆNG! Ta cóc quan tâm, ta đã sống trong nghèo khổ, bần hèn do lão vua vô dụng kia tạo nên."},
+         { "who": "player", "text": "Ngươi cũng đẩy người dân vào bước đường cùng thì khác gì vua quá cố kia?."},
+         { "who": "mad_jester", "text": "Ta cóc quan tâm. Từ lúc Ngài ấy ban cho ta sức mạnh, sứ mệnh của ta chỉ có một, là huỷ diệt hoài người."},
+         { "who": "player", "text": "Kẻ mà ngươi nói là ai? Nói mau! "},
+         { "who": "mad_jester", "text": "Zy HA HA HA. Hạ được ta trước đã"}
+        ],
+      "end_stage": [
+        { "who": "mad_jester", "text": "KHÔNG...THỂ...NÀO...AHHHH" },
+        { "who": "player", "text": "Nói! kẻ đó là ai?."},
+        { "who": "mad_jester", "text": "Lại gần đây đi...({nick} ghé tai lại gần tên vua hề)...%&*^$#*@$^# ĐI CHẾT ĐIIIIIII." },
+        { "who": "noname", "text": "Sau khi dứt lời, tên Vua hề bỗng bình to...Rồi BOOM..Hắn tự biến thành một quả bom."},
+        { "who": "merie", "text": "(Lao đến {nick})...Tránh ra mau {nick}."},
+        { "who": "noname", "text": "Quả bom hề phát nổ....Và.....Merie.......Đã....Vụ nổ làm vỡ Ngai vàng, lộ ra một lối đi..."},
+        { "who": "player", "text": "Centuar, Đưa chị Merie về kinh đô an toàn"},
+        { "who": "centaur_tame", "text": "Cậu định đi đâu?"},
+        { "who": "player", "text": "Trả thù cho chị Merie"},
+        { "who": "noname", "text": "{nick} Bước đến đường hầm sau Ngai vài với vết thương chi chít và dòng lệ tuôn rơi... "}
+      ]
+    },
+    "Stage_11":{
+      "start_stage":[
+         { "who": "noname", "text": "Đường hầm kéo dài vô tận, vô tận, vô tận...Rồi một ánh sáng đỏ rược loé lên, sáng dần, sáng dần, sáng dần...Trước mặt là một biển dung nham đỏ rực, nếu không có những trang bị phù phép không ai có thể sống sót." },
+         { "who": "player", "text": "Nơi này nóng quá! Cố lên, sắp tới rồi..." },
+         { "who": "ash_skeleton", "text": "Con người, Sao ngươi đến được đây?." },
+         { "who": "player", "text": "Khỏi nói nhiều, lên đi"},
+         { "who": "ash_skeleton", "text": "Không cần vội, Làm sao ngươi đến được đây?"},
+         { "who": "player", "text": "Đừng nhiều lời, ta đến đây không phải nói chuyện"},
+         { "who": "ash_skeleton", "text": "Con người bây giờ luôn cư xử như thế à, thật xấu hổ!."},
+         { "who": "player", "text": "Bộ xương nhà ngươi thì biết cái gì? Ta đến đây để chấm dứt sự tàn bạo của lũ quái vật các ngươi."},
+         { "who": "ash_skeleton", "text": "Ồ vậy ra đứa trẻ tiên tri đã đến. Sẵn sàng chưa, bài kiểm tra cuối cùng của ngươi chính là ta!"},
+         { "who": "player", "text": "..."}
+        ],
+      "end_stage": [
+        { "who": "ash_skeleton", "text": "(gục xuống)... Làm tốt lắm dũng sĩ, ngươi có thể đi, Vua rồng...ở hướng Tây" },
+        { "who": "player", "text": "Tại sao ngươi lại giúp ta, trong trận chiến ngươi không hề có ý định muốn hạ ta. Tại sao?."},
+        { "who": "ash_skeleton", "text": "Bởi vì ngươi giống ta...ta cũng từng là con người, là dũng sĩ được chọn, là hy vọng của thế giới...Nhưng ta đã thất bại, mất đi tất cả, làm tay sai cho kẻ hạ ta...." },
+        { "who": "player", "text": "Ông từng là dũng sĩ? Ông đã thua Vua Rồng địa ngục? Hắn mạnh lắm sao?."},
+        { "who": "ash_skeleton", "text": "Phải...Nhưng ta tin cậu sẽ làm được, mang về hoà bình cho thế giới."},
+        { "who": "player", "text": "Cảm ơn ông tôi sẽ không làm ông thất vọng"},
+        { "who": "noname", "text": "Nói rồi, {nick} lập tức chạy đến hướng của Vua Rồng địa ngục, nơi đây chỉ còn bộ xương ngồi gục ở góc đá dần tan biến"},
+        { "who": "ash_skeleton", "text": "Ta phải cảm ơn ngươi mới đúng. Cảm ơn cậu đã giải thoát cho ta khỏi địa ngục này. Merie...Cuối cùng anh cũng có thể gặp lại em"},
+        { "who": "noname", "text": "Giải thích: Merie và Cận về điện ngục xưa kia là bộ cặp đôi dũng sĩ tiêu diệt Vua Rồng địa ngục nhưng thất bại."},
+        { "who": "noname", "text": "Cả hai đều chết, Chàng bị biến thành công cụ của Vua Rồng, còn nàng hoá thành linh hồn ngày ngày đi tìm các dũng sĩ khác để cứu lấy người mình yêu. Merie hiện tại chính là linh hồn của Merie trước kia hoá thành "}
+      ]
+    },
+    "Stage_12":{
+      "start_stage":[
+         { "who": "noname", "text": "Sau khi đánh bại cận về địa ngục. {nick} lặp tức lên đường tiêu diệt Vua Rồng địa ngục." },
+         { "who": "player", "text": "Một cái hang khổng lồ, Chắc chắn hắn ở trong đó." },
+         { "who": "dragon_emperor", "text": "GRRRA....Kẻ nào ngạo mạng dám thách thức nhà vua?" },
+         { "who": "player", "text": "Là ta, người sẽ lóc xương lột da con thằng lằn nhà ngươi"},
+         { "who": "dragon_emperor", "text": "Hỗn xược, loài người thấp kém dám vô lễ với ta. "},
+         { "who": "noname", "text": "Con rồng khổng lồ bỗng chóc biến hình thành một long nhân mặc giáp vàng óng ánh."},
+         { "who": "dragon_emperor", "text": "Đến được đây chắc hẳn ngươi cũng có chút bản lĩnh. Nào đến đây mua vui cho ta nào!"},
+         { "who": "player", "text": "Con thằng lằn láo xược, tới đây ta sẽ chấm dứt thời đại của ngươi"}
+        ],
+      "end_stage": [
+        { "who": "noname", "text": "Mặt đất rung chuyển, hang rồng dần sụp xuống...Vua Rồng vẫn đứng đấy, không di chuyển, cũng không thở....Còn dũng sĩ thì nằm trên đất...Hắn đã bị đánh bại, chết đứng và chôn vùi trong đống đổ nát.." },
+        { "who": "noname", "text": "Một dòng ánh sáng vụt đến, bám lấy người anh hùng của nhân loại và bay đi mất...Rồi ánh sáng ấy đáp xuống ở ngôi làng đầu tiên của cuộc hành trình."},
+        { "who": "merie", "text": "{nick} em ổn chứ, chúc mừng em, em đã cứu được cả thế giới!" },
+        { "who": "player", "text": "Chị Merieeee, chị vẫn còn sống."},
+        { "who": "merie", "text": "(cười mĩm)...Không vốn dĩ chị đã chết từ lâu, em có gặp anh ấy chứ-Cận vệ địa ngục. Bọn chị là vợ chồng, cúng đi diệt Vua Rồng, nhưng thất bại, anh ấy biến thành bộ xương, còn chị chỉ còn linh hồn này."},
+        { "who": "merie", "text": "Chị đi khắp nơi, hoá thành nhiều người để đi tìm người dũng sĩ kế tiếp, để cứu thế giới thay bọn chị và..cứu anh ấy nữa.."},
+        { "who": "merie", "text": "{nick} à, chị rất vui khi em vẫn bình an, giờ đến lúc chị phải đi, anh ấy đang đợi chị. Một lần nữa, chân thành cảm ơn em!"},
+        { "who": "player", "text": "....Tạm biệt chịiii. CHo em gửi lời cảm ơn đến anh ấy vì là luyện tập cho em trở nên mạnh hơn"},
+        { "who": "merie", "text": "Ừ..."},
+        { "who": "noname", "text": "Luồng ánh sáng biếng mất, chỉ còn lại dũng sĩ đứng thẫn thờ giữa khu rừng..... "},
+        { "who": "noname", "text": "Những tiếng hò reo...Những tiếng cười...lớn dần, lớn dần.lớn dần...Cả dân làng biết tin đều chạy đến bạn đễ mừng chiến thắng lịch sử "},
+        { "who": "noname", "text": "--------HẾT------- (cảm ơn vì đã đọc hết truyện của thầy! <3) "}
       ]
     }
   }

@@ -9,12 +9,12 @@
   },
   {
     "type": "burn",
-    "value":150
+    "value":200
   }],
   "stats": {
     "HP": 5000,
-    "ATK": 1300,
-    "DEF": 800,
+    "ATK": 1400,
+    "DEF": 900,
     "CRIT": 30
   },
   "ANSWER_TIMEOUT_SEC": 20,
