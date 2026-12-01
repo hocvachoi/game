@@ -15,7 +15,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 2
+      "value": 4
     },
     {
       "type": "burn",
@@ -44,7 +44,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 2.5
+      "value": 4.5
     },
     {
       "type": "Berserk",
@@ -73,7 +73,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 2
+      "value": 4
     },
     {
       "type": "Pierce",
@@ -102,7 +102,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "CRIT",
-      "value": 0.25
+      "value": 0.30
     },
     {
       "type": "Ambush",
@@ -131,7 +131,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 2.1
+      "value": 4.2
     },
     {
       "type": "steallife",
@@ -160,7 +160,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 2.6
+      "value": 4.6
     },
     {
       "type": "Smite",
@@ -191,7 +191,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "HP",
-      "value": 7
+      "value": 10
     },
     {
       "type": "sturdy",
@@ -222,7 +222,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "ATK",
-      "value": 1.8
+      "value": 3.5
     },
     {
       "type": "steallife",
@@ -253,7 +253,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "DEF",
-      "value": 2
+      "value": 3.2
     },
     {
       "type": "reducedmg",
@@ -284,7 +284,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "HP",
-      "value": 6
+      "value": 8
     },
     {
       "type": "thorn",
@@ -315,7 +315,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "DEF",
-      "value": 2.5
+      "value": 3.5
     },
     {
       "type": "Holyshield",
@@ -345,7 +345,7 @@
     "effect": [{
       "type": "holylight",
       "stat": "HP",
-      "value": 4
+      "value": 5.7
     },
     {
       "type": "blessing",

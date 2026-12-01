@@ -53,6 +53,8 @@ Rồi mở http://localhost:8000. Đăng nhập Firebase cần chạy website qu
 1. Tạo repo mới, đẩy toàn bộ nội dung thư mục `website/` lên nhánh `main`.
 2. Settings > Pages > Source: Deploy from a branch > `main` / root.
 
+GitHub Pages phân biệt chữ hoa/thường trong đường dẫn file; tên ảnh trong câu hỏi phải khớp chính xác tên file. GitHub Pages cũng không triển khai Firestore Rules. Nếu thao tác ghi báo `403 permission-denied`, hãy mở Firebase Console > Firestore Database > Rules, dán nội dung `firestore.rules` của phiên bản hiện tại rồi **Publish**. Chờ Rules được áp dụng và tải lại trang; không nới quyền ghi để xử lý lỗi này.
+
 ## Thêm ải mới
 1. Đặt file Excel vào `questions/` (ví dụ `toan.xlsx`).
 2. Thêm một dòng vào `LEVELS` trong `js/config.js`.
