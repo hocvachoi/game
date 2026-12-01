@@ -1,7 +1,8 @@
-// V4: Boss Raid — cả khối cùng đánh Boss (HP chung) theo LỊCH (CONFIG.RAID.SCHEDULE: mỗi ngày chỉ một số khối được mở).
-// Luồng mỗi ngày của một khối: Boss 1 xuất hiện khi có START_PLAYERS người (hiện TẠM = 1) bấm vào trước giờ đóng cửa (21:00 VN); mỗi Boss tối đa MAX_PLAYERS (70)
-// người và BOSS_MIN (15) phút (hết giờ mà chưa hạ = THẤT BẠI); Boss 2 xuất hiện 5 phút sau khi Boss 1 kết thúc, bắt đầu khi có người đầu tiên bấm vào.
-// Boss đã mở thì chạy nốt kể cả quá 21:00. Thưởng (admin chốt): hạ Boss = đủ thưởng; thất bại = 50% và không có trang bị.
+// V4/V6.6: Boss Raid — cả khối cùng đánh Boss (HP chung). GIÁO VIÊN MỞ RAID Ở TRANG ADMIN (mysite): chọn MỘT khối, mở bao nhiêu lần/ngày cũng được, không còn lịch/giờ cố định.
+// Admin ghi tài liệu config/raidOpen = { Grade, Id (yyyymmddHHMM giờ VN), Open, OpenedAt }; mỗi lần mở là một ĐỢT mới (HP/xếp hạng/thưởng riêng), mỗi đợt CHỈ 1 Boss.
+// Luồng: học sinh bấm Raid → đọc config/raidOpen (1 lượt, nhớ OPEN_CACHE_SEC giây); đúng khối và đang mở thì vào Boss raids/<khối>_<Id>_1.
+// Boss xuất hiện khi có START_PLAYERS người (hiện TẠM = 1), tối đa MAX_PLAYERS (70) người và BOSS_MIN (15) phút (hết giờ mà chưa hạ = THẤT BẠI);
+// Boss bị hạ (hoặc hết giờ) thì đợt kết thúc — muốn đánh tiếp phải chờ admin mở đợt mới. Thưởng (admin chốt): hạ Boss = đủ thưởng; thất bại = 50% và không có trang bị.
 // Cách tiết kiệm đọc/ghi (Firestore):
 //  - Sát thương tính NGAY TRÊN TRÌNH DUYỆT (cùng công thức Adventure). Mỗi ~2 phút (CONFIG.RAID.FLUSH_SEC) mỗi người gửi phần sát thương đã gom 1 lần
 //    bằng FieldValue.increment (cộng nguyên tử, nhiều người gửi cùng lúc không ghi đè nhau): 1 batch = ghi raids/<id> + raids/<id>/players/<UID>.
@@ -13,7 +14,7 @@
 //    từng con số/nickname chỉ là MINH HỌA (không biết thật sự ai đánh bao nhiêu).
 //  - Chỉ TOP 10 sát thương được xếp hạng/hiển thị (truy vấn limit 10, chỉ khi mở bảng) và được thưởng; ngoài top 10 không xếp hạng.
 //  - Boss đánh người chơi khi trả lời sai VÀ phản công theo ANSWER_TIMEOUT_SEC trong JSON của Boss (theo đồng hồ đếm ngược tại trình duyệt, KHÔNG đồng bộ). Bị hạ gục → hồi sinh sau REVIVE_SEC giây.
-// Dữ liệu: raids/<khối>_<yyyymmdd>_<1|2> = { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt? } (StartAt/DefeatedAt do máy chủ ghi);
+// Dữ liệu: raids/<khối>_<Id đợt>_1 = { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt? } (StartAt/DefeatedAt do máy chủ ghi);
 //          raids/<id>/players/<UID> = { Nickname, Damage, LastFlush }.
 // Phần thưởng: giáo viên chốt ở trang admin (phiếu rewards/<UID>/vouchers/raid_<id>) theo hạng sát thương top 10.
 const Raid = {
@@ -23,40 +24,13 @@ const Raid = {
   boss: null, bossRef: null, playerRef: null, tick: null, reviveTimer: null, flushing: false, drain: null, topCache: null, cache: {},
   R() { return CONFIG.RAID; },
 
-  // ----- thời gian (giờ VN = UTC+7) -----
-  vnMinutes(ms = Date.now()) { return (Math.floor(ms / 60000) + 7 * 60) % 1440; },
-  isOpen(ms = Date.now()) { const m = this.vnMinutes(ms); return m >= this.R().OPEN_MIN && m < this.R().CLOSE_MIN; },   // cửa kích hoạt Boss 1
-  dayKey(ms = Date.now()) { const d = new Date(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); },   // khớp dayInt() trong rules
-  // Thứ trong tuần theo cách gọi Việt Nam: 2 = Thứ Hai … 7 = Thứ Bảy, 8 = Chủ Nhật (khóa của CONFIG.RAID.SCHEDULE).
-  vnWeekday(ms = Date.now()) { const d = new Date(ms + 7 * 3600 * 1000).getUTCDay(); return d === 0 ? 8 : d + 1; },
-  // LỊCH RAID: tài liệu config/raidSchedule { Weekly: {"2": ["7"], …}, Dates: {"20261125": ["6","7"], …} } do admin tạo (Dates ghi đè Weekly; mảng rỗng = đóng).
-  // Chưa có tài liệu (hoặc không đọc được) thì dùng CONFIG.RAID.SCHEDULE mặc định. Đọc 1 lượt mỗi lần bấm vào Raid, nhớ 5 phút trong bộ nhớ.
-  schedule: null, schedAt: 0,
-  async loadSchedule(force) {
-    if (!force && this.schedAt && Date.now() - this.schedAt < 5 * 60000) return;
-    try {
-      const snap = await FirebaseService.db.collection('config').doc('raidSchedule').get();
-      this.schedule = snap.exists ? snap.data() : null;
-    } catch (e) { console.warn('Không đọc được lịch Raid, dùng lịch mặc định:', e); }
-    this.schedAt = Date.now();
-  },
-  weeklyMap() { return this.schedule ? (this.schedule.Weekly || {}) : this.R().SCHEDULE; },
-  todayGrades(ms = Date.now()) {
-    const S = this.schedule, key = String(this.dayKey(ms));
-    if (S && S.Dates && Object.prototype.hasOwnProperty.call(S.Dates, key)) return (S.Dates[key] || []).map(String);
-    return (this.weeklyMap()[this.vnWeekday(ms)] || []).map(String);
-  },
-  scheduleText() {
-    const names = { 2: 'Thứ Hai', 3: 'Thứ Ba', 4: 'Thứ Tư', 5: 'Thứ Năm', 6: 'Thứ Sáu', 7: 'Thứ Bảy', 8: 'Chủ nhật' }, W = this.weeklyMap();
-    const weekly = Object.keys(W).map(Number).sort((a, b) => a - b).filter(d => (W[d] || []).length).map(d => `${names[d]}: khối ${W[d].join(', ')}`).join(' · ');
-    const today = this.dayKey(), dates = this.schedule && this.schedule.Dates || {};
-    const extra = Object.keys(dates).filter(k => Number(k) >= today).sort().slice(0, 4)
-      .map(k => `${k.slice(6)}/${k.slice(4, 6)}: ${(dates[k] || []).length ? 'khối ' + dates[k].join(', ') : 'nghỉ'}`).join(' · ');
-    return weekly + (extra ? ` · Ngày riêng: ${extra}` : '');
-  },
-  openText() {
-    const R = this.R(), hh = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-    return `Boss Raid mở từ ${hh(R.OPEN_MIN)} đến ${hh(R.CLOSE_MIN)} (giờ Việt Nam)` + (R.START_PLAYERS > 1 ? ` khi có ${R.START_PLAYERS} người bấm vào.` : '.');
+  // ----- ĐỢT RAID DO ADMIN MỞ: config/raidOpen { Grade, Id, Open, OpenedAt }. Đọc 1 lượt mỗi lần bấm vào Raid, nhớ OPEN_CACHE_SEC giây trong bộ nhớ. -----
+  sess: null, sessAt: 0, sid: null,
+  async loadOpen(force) {
+    if (!force && this.sessAt && Date.now() - this.sessAt < this.R().OPEN_CACHE_SEC * 1000) return;
+    const snap = await FirebaseService.db.collection('config').doc('raidOpen').get();
+    this.sess = snap.exists ? snap.data() : null;
+    this.sessAt = Date.now();
   },
   tsMs(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; },
   secondsLeft() { return (this.startMs + this.R().BOSS_MIN * 60000 - Date.now()) / 1000; },   // thời gian còn lại của Boss đang đánh
@@ -69,53 +43,30 @@ const Raid = {
   async open() {
     if (this.running || this.waiting || this.opening) return;
     if (!FirebaseService.configured) { setMsg(FirebaseService.errorMessage, true); return; }
-    await this.loadSchedule();
-    const grade = String(Player.u.cls), today = this.todayGrades();
-    if (!today.includes(grade)) {   // lịch: hôm nay không phải ngày của khối này
-      setMsg(today.length ? `Hôm nay Boss Raid dành cho khối ${today.join(', ')}. Lịch: ${this.scheduleText()}.` : `Hôm nay không có Boss Raid. Lịch: ${this.scheduleText()}.`, true);
-      return;
-    }
-    const world = WorldMap.world;
+    const grade = String(Player.u.cls), world = WorldMap.world;
     if (!world) { setMsg('Chưa tải được bản đồ của khối. Hãy thử lại.', true); return; }
-    this.opening = true; setMsg('Đang vào Boss Raid…');
+    this.opening = true; setMsg('Đang kiểm tra Boss Raid…');
     try {
+      await this.loadOpen();
+      const S = this.sess;
+      if (!S || S.Open !== true || !/^\d{12}$/.test(String(S.Id))) { setMsg('Hiện chưa có Boss Raid nào đang mở. Hãy chờ giáo viên mở Raid.', true); return; }
+      if (String(S.Grade) !== grade) { setMsg(`Boss Raid đang mở cho khối ${S.Grade}. Khối của bạn chưa được mở.`, true); return; }
+      this.sid = String(S.Id);
+      setMsg('Đang vào Boss Raid…');
       const [bossList, questions] = await Promise.all([this.loadBossList(), this.loadRaidQuestions(world)]);
       if (!questions.length) throw new Error('Chưa có câu hỏi nào trong Dungeon_1.xlsx / Dungeon_2.xlsx của khối này.');
-      const slot = await this.route(grade);
-      if (!slot) return;   // đã hiện thông báo lý do
-      const bossDef = await this.loadBoss(this.pickBossEntry(bossList, grade, slot));   // Boss của lượt này: random theo (khối, ngày, lượt) hoặc do admin ghim
+      const bossDef = await this.loadBoss(this.pickBossEntry(bossList, grade, this.sid));   // Boss của đợt: random theo (khối, mã đợt) — mọi máy cùng kết quả
       this.world = world; this.bossDef = bossDef; this.questions = questions;
-      const phase = await this.join(grade, slot);
+      const phase = await this.join(grade);
       setMsg('');
       if (phase === 'lobby') this.lobby(); else await this.start();
     } catch (e) {
       console.error('Raid open failed:', e);
+      this.sessAt = 0;   // lần sau đọc lại trạng thái mở
       setMsg(e.code === 'permission-denied'
-        ? 'Không vào được Boss Raid (chưa đúng lịch/giờ hoặc firestore.rules chưa được cập nhật). Hãy thử lại sau.'
+        ? 'Không vào được Boss Raid (đợt đã đóng hoặc firestore.rules chưa được cập nhật). Hãy thử lại sau.'
         : 'Không vào được Boss Raid: ' + (e.message || 'lỗi không rõ'), true);
     } finally { this.opening = false; }
-  },
-  // Quyết định vào Boss 1 hay Boss 2 (1 lượt đọc tài liệu Boss 1, thêm 1 lượt cho Boss 2 khi đến lượt). Trả về 1, 2 hoặc 0 (đã báo lý do).
-  async route(grade) {
-    const R = this.R(), now = Date.now(), db = FirebaseService.db, day = this.dayKey(now);
-    const s1 = await db.collection('raids').doc(`${grade}_${day}_1`).get();
-    const b1 = s1.exists ? s1.data() : null, start1 = b1 ? this.tsMs(b1.StartAt) : 0;
-    if (!start1) {   // Boss 1 chưa bắt đầu (chưa ai bấm hoặc đang chờ đủ người)
-      if (!this.isOpen(now)) {
-        setMsg(this.vnMinutes(now) < R.OPEN_MIN ? `${this.openText()} Chưa đến giờ.` : 'Hôm nay Boss Raid không mở vì chưa có đủ người bấm vào trước giờ đóng cửa.', true);
-        return 0;
-      }
-      return 1;   // vào phòng chờ (hoặc người đầu tiên tạo)
-    }
-    const end1 = b1.DefeatedAt ? this.tsMs(b1.DefeatedAt) : start1 + R.BOSS_MIN * 60000;
-    if (now < end1) return 1;   // Boss 1 đang chạy: vào muộn vẫn được
-    const open2 = end1 + R.BOSS2_DELAY_MIN * 60000;
-    if (now < open2) { setMsg(`Boss 1 đã kết thúc. Boss 2 xuất hiện sau ${this.mmss(open2 - now)}.`, true); return 0; }
-    const s2 = await db.collection('raids').doc(`${grade}_${day}_2`).get();
-    const start2 = s2.exists ? this.tsMs(s2.data().StartAt) : 0;
-    if (start2 && now >= start2 + R.BOSS_MIN * 60000) { setMsg('Hôm nay đã hết lượt Boss Raid. Hẹn gặp lại lần sau!', true); return 0; }
-    if (!s2.exists && this.vnMinutes(now) >= R.LATEST_START_MIN) { setMsg('Boss 2 hôm nay đã quá giờ bắt đầu.', true); return 0; }
-    return 2;
   },
   // HP tối đa của Boss: ưu tiên raid_boss.json → HP_BY_GRADE[khối] (nếu có) rồi stats.HP; không hợp lệ thì dùng CONFIG.RAID.BOSS_HP. Rules chỉ chấp nhận 1.000–5.000.000.
   bossHp(grade) {
@@ -139,20 +90,10 @@ const Raid = {
     return (this.cache.bossList = list);
   },
   hash32(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; },
-  // Chọn Boss cho (khối, ngày, lượt): admin ghim (config/raidSchedule.Pins[yyyymmdd][lượt] = key) > random theo "hạt giống" khối+ngày+lượt.
-  // Mọi máy tính ra CÙNG kết quả nên không cần ghi gì lên Firestore. Boss 2 luôn khác Boss 1 (nếu có từ 2 Boss trở lên).
-  pickBossEntry(list, grade, slot) {
-    const eligible = list.filter(b => !b.grades.length || b.grades.includes(grade)), pool = eligible.length ? eligible : list, day = String(this.dayKey());
-    const pins = (this.schedule && this.schedule.Pins && this.schedule.Pins[day]) || {};
-    const byKey = key => key ? (pool.find(b => b.key === key) || list.find(b => b.key === key)) : null;
-    const pinned = byKey(pins[slot]);
-    if (pins[slot] && !pinned) console.warn(`Boss ghim "${pins[slot]}" không có trong raid_bosses.json — dùng random.`);
-    if (pinned) return pinned;
-    if (pool.length === 1) return pool[0];
-    const first = byKey(pins[1]) || pool[this.hash32(`${grade}_${day}_boss1`) % pool.length];
-    if (slot === 1) return first;
-    const others = pool.filter(b => b.key !== first.key);
-    return others[this.hash32(`${grade}_${day}_boss2`) % others.length];
+  // Chọn Boss cho đợt (khối, mã đợt): random theo "hạt giống" nên mọi máy tính ra CÙNG kết quả, không cần ghi gì lên Firestore.
+  pickBossEntry(list, grade, sid) {
+    const eligible = list.filter(b => !b.grades.length || b.grades.includes(grade)), pool = eligible.length ? eligible : list;
+    return pool.length === 1 ? pool[0] : pool[this.hash32(`${grade}_${sid}_boss`) % pool.length];
   },
   async loadBoss(entry) {
     this.cache.boss = this.cache.boss || {};
@@ -168,7 +109,7 @@ const Raid = {
     const seconds = Number(this.bossDef && this.bossDef.ANSWER_TIMEOUT_SEC);
     return Number.isFinite(seconds) && seconds > 0 ? seconds : CONFIG.GAME.ANSWER_TIMEOUT_SEC;
   },
-  bossTitle() { return String((this.bossDef && this.bossDef.name) || `Boss ${this.slot}`).toUpperCase(); },
+  bossTitle() { return String((this.bossDef && this.bossDef.name) || 'Boss Raid').toUpperCase(); },
   bossBackground() { return (this.bossDef && this.bossDef.background) || this.world.stages[0].background; },   // mỗi Boss có thể khai báo "background" riêng
   // Câu hỏi BOSS RAID = Dungeon_1.xlsx + Dungeon_2.xlsx của thế giới (khối) đó (1 lần tải mỗi phiên). Dùng đường dẫn `world.dungeons[].file`.
   async loadRaidQuestions(world) {
@@ -193,10 +134,10 @@ const Raid = {
     return (this.cache[world.id] = lists.flat());
   },
   // Vào Boss: 1 transaction (đọc Boss + tài liệu của mình, ghi Players+1 và tạo tài liệu người chơi cùng lúc; Rules kiểm tra chéo).
-  // Người đầu tiên tạo Boss; người thứ START_PLAYERS bấm vào thì máy chủ ghi StartAt (Boss 1 xuất hiện). Boss 2 có StartAt ngay từ lúc tạo.
+  // Người đầu tiên tạo Boss; người thứ START_PLAYERS bấm vào thì máy chủ ghi StartAt (Boss xuất hiện).
   // Trả về 'lobby' (Boss 1 chưa đủ người) hoặc 'run' (đã bắt đầu).
-  async join(grade, slot) {
-    const R = this.R(), db = FirebaseService.db, FV = firebase.firestore.FieldValue, id = `${grade}_${this.dayKey()}_${slot}`;
+  async join(grade) {
+    const R = this.R(), db = FirebaseService.db, FV = firebase.firestore.FieldValue, slot = 1, id = `${grade}_${this.sid}_${slot}`;
     if (this.raidId !== id) { this.pending = 0; this.myTotal = 0; this.topCache = null; this.lastFlushMs = 0; this.startMs = 0; this.defeatedMs = 0; this.defeatTried = false; }
     this.raidId = id; this.slot = slot;
     this.bossRef = db.collection('raids').doc(id);
@@ -204,16 +145,20 @@ const Raid = {
     const mineNew = () => ({ Nickname: Player.data.nick, Damage: 0, LastFlush: FV.serverTimestamp() });
     const info = await db.runTransaction(async t => {
       const [bs, ps] = await Promise.all([t.get(this.bossRef), t.get(this.playerRef)]);
+      if (bs.exists) {   // đợt đã kết thúc (hạ Boss hoặc hết giờ): không vào được nữa, kể cả người đã tham gia
+        const d = bs.data(), st = this.tsMs(d.StartAt);
+        if (d.DefeatedAt || (st && Date.now() >= st + R.BOSS_MIN * 60000)) throw new Error('Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới.');
+      }
       if (bs.exists && ps.exists) return { b: bs.data(), mine: ps.data(), startedNow: false };   // vào lại: không ghi gì
       if (!bs.exists) {
         const base = { MaxHP: this.bossHp(grade), Damage: 0, Players: 1, Slot: slot, CreatedAt: FV.serverTimestamp() };
-        const startNow = slot === 2 || R.START_PLAYERS <= 1;   // Boss 2, hoặc Boss 1 khi chỉ cần 1 người: bắt đầu ngay lúc tạo
+        const startNow = R.START_PLAYERS <= 1;   // chỉ cần 1 người: bắt đầu ngay lúc tạo
         if (startNow) base.StartAt = FV.serverTimestamp();
         t.set(this.bossRef, base); t.set(this.playerRef, mineNew());
         return { b: { MaxHP: base.MaxHP, Damage: 0, Players: 1 }, startedNow: startNow };
       }
       const b = bs.data(), start = this.tsMs(b.StartAt);
-      if (b.DefeatedAt || (start && Date.now() >= start + R.BOSS_MIN * 60000)) throw new Error('Boss này đã kết thúc.');
+      if (b.DefeatedAt || (start && Date.now() >= start + R.BOSS_MIN * 60000)) throw new Error('Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới.');
       if ((b.Players || 0) >= R.MAX_PLAYERS) throw new Error(`Boss đã đủ ${R.MAX_PLAYERS} người. Hãy chờ Boss tiếp theo.`);
       const upd = { Players: (b.Players || 0) + 1 };
       let startedNow = false;
@@ -253,7 +198,7 @@ const Raid = {
     div.append(el('h1', '', 'PHÒNG CHỜ BOSS RAID'),
       el('div', 'score', `${this.players}/${R.START_PLAYERS} người`),
       el('p', '', timedOut
-        ? 'Chưa đủ người sau thời gian chờ. Bạn có thể chờ tiếp hoặc quay lại sau (chỉ mở trước giờ đóng cửa).'
+        ? 'Chưa đủ người sau thời gian chờ. Bạn có thể chờ tiếp hoặc quay lại sau (chỉ khi admin còn mở đợt).'
         : `Boss xuất hiện khi có ${R.START_PLAYERS} người bấm vào. Hãy rủ bạn cùng khối! Màn hình tự cập nhật mỗi ${R.LOBBY_POLL_SEC} giây.`));
     if (timedOut) {
       const again = el('button', 'btn', 'Chờ tiếp'); again.type = 'button';
@@ -324,7 +269,7 @@ const Raid = {
   onTick() {
     if (!this.running) return;
     const s = Math.floor(this.secondsLeft()), mult = this.damageMult();
-    $('#raid-time').textContent = `Boss ${this.slot} · còn ${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}${mult > 1 ? ` · +${Math.round((mult - 1) * 100)}% sát thương (ít người)` : ''}`;
+    $('#raid-time').textContent = `Boss Raid · còn ${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}${mult > 1 ? ` · +${Math.round((mult - 1) * 100)}% sát thương (ít người)` : ''}`;
     if (s <= 0) { this.end('time'); return; }   // hết giờ mà chưa hạ = thất bại
     this.counterTick();
     this.checkUlt();
@@ -582,24 +527,13 @@ const Raid = {
     } catch (e) {
       status.textContent = 'Không tải được bảng top 10: ' + (e.message || 'lỗi không rõ');
     }
-    this.showNext(next, div);
+    this.showNext(next);
     back.disabled = false;
   },
-  // Sau Boss 1: đếm ngược đến Boss 2 (tính ở trình duyệt từ mốc đã biết, không tốn đọc) + nút vào Boss 2. Sau Boss 2: hết lượt hôm nay.
-  showNext(note, div) {
-    clearInterval(this.nextTimer);
-    if (this.slot !== 1) { note.textContent = 'Hôm nay đã hết lượt Boss Raid. Hẹn gặp lại lần sau!'; return; }
-    const R = this.R(), end = this.defeatedMs || (this.startMs + R.BOSS_MIN * 60000), openAt = end + R.BOSS2_DELAY_MIN * 60000;
-    const go = el('button', 'btn', 'Vào Boss 2'); go.type = 'button'; go.disabled = true;
-    go.onclick = () => { clearInterval(this.nextTimer); Adventure.raid = null; renderLevels(); this.open(); };
-    div.insertBefore(go, div.lastChild);
-    const upd = () => {
-      const left = openAt - Date.now();
-      note.textContent = left > 0 ? `Boss 2 xuất hiện sau ${this.mmss(left)}.` : 'Boss 2 đã xuất hiện! Bấm vào để chiến đấu.';
-      go.disabled = left > 0;
-      if (left <= 0) clearInterval(this.nextTimer);
-    };
-    upd(); this.nextTimer = setInterval(upd, 1000);
+  // Hết đợt: mỗi đợt chỉ 1 Boss; muốn đánh tiếp phải chờ admin mở đợt mới (lần bấm Raid sau đọc lại trạng thái mở).
+  showNext(note) {
+    clearInterval(this.nextTimer); this.sessAt = 0;
+    note.textContent = 'Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới!';
   },
 
   // ----- Top 10 sát thương: chỉ top 10 được xếp hạng (limit 10); đọc khi mở bảng, tối đa 1 lần/phút -----

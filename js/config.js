@@ -195,21 +195,20 @@ CONFIG.RANKED = {
   TOP: 10                  // chỉ top 10 được hiển thị/xếp hạng/thưởng
 };
 
+// V6.6 — XÁC NHẬN MÁY TRƯỜNG (js/schoolpc.js): ENABLED = true thì web chỉ chạy trên trình duyệt có localStorage[KEY] === "true".
+// Cách cấp: trước giờ học, mở web ở từng máy trường với ?PARAM=SECRET (vd ?setup=MA_BI_MAT) — web ghi KEY = "true" rồi xóa tham số khỏi thanh địa chỉ.
+// Gỡ khỏi một máy: mở ?CLEAR_PARAM=SECRET. Đổi SECRET ở đây (và cấp lại cho máy trường) nếu bí mật bị lộ. ENABLED = false để tắt hẳn.
+// LƯU Ý: đây chỉ là rào cản mức cơ bản (mã nằm trong file JS; học sinh rành kỹ thuật có thể tự ghi localStorage hoặc lấy đường link).
+CONFIG.SCHOOL_PC = { ENABLED: true, PARAM: 'setup', CLEAR_PARAM: 'unsetup', SECRET: '65148435', KEY: 'isSchoolPc' };
+
 // Boss Raid (games/boss-battle.js). Mọi mục [RULES] phải khớp khối `match /raids/...` trong firestore.rules (sửa cả hai nơi rồi Publish lại rules).
-// Luồng mỗi ngày của MỖI khối được xếp lịch (SCHEDULE): Boss 1 xuất hiện khi có START_PLAYERS người bấm vào TRƯỚC giờ đóng cửa (CLOSE_MIN);
-// Boss 1 kéo dài tối đa BOSS_MIN phút (hết giờ mà chưa hạ = THẤT BẠI); Boss 2 xuất hiện BOSS2_DELAY_MIN phút sau khi Boss 1 kết thúc (hạ hoặc thất bại),
-// bắt đầu khi có người đầu tiên bấm vào (không cần đủ 5 người) và cũng kéo dài tối đa BOSS_MIN phút. Boss đã mở thì chạy nốt kể cả quá CLOSE_MIN.
+// V6.6: GIÁO VIÊN MỞ RAID ở trang admin (config/raidOpen { Grade, Id, Open, OpenedAt }): một khối mỗi lần, mở bao nhiêu lần/ngày cũng được, không còn lịch tuần/giờ cố định.
+// Mỗi đợt CHỈ 1 Boss (random theo khối + mã đợt), kéo dài tối đa BOSS_MIN phút (hết giờ mà chưa hạ = THẤT BẠI); Boss bị hạ hoặc hết giờ thì đợt kết thúc.
 CONFIG.RAID = {
-  // LỊCH MỞ RAID — SỬA TẠI ĐÂY (và hàm scheduledGrades() trong firestore.rules). Khóa = thứ trong tuần theo cách gọi Việt Nam:
-  // 2 = Thứ Hai … 7 = Thứ Bảy, 8 = Chủ Nhật. Giá trị = danh sách khối được đánh Boss hôm đó. Ngày không có khóa = không mở Raid.
-  // (Lịch này chỉ là MẶC ĐỊNH dùng khi chưa có tài liệu config/raidSchedule; admin đặt lịch tuần + ngày riêng qua trang admin, xem thẻ "Lịch Boss Raid".)
-  SCHEDULE: { 2: ['7'], 3: ['7'], 4: ['6', '8'], 5: ['7'], 6: ['6', '8'], 7: ['7'], 8: ['9'] },
-  OPEN_MIN: 19 * 60, CLOSE_MIN: 21 * 60,   // [RULES] cửa kích hoạt Boss 1: 19:00–21:00 VN = 12:00–14:00 UTC (phút 720–840)
-  START_PLAYERS: 1,                        // [RULES startPlayers()] đủ ngần này người bấm vào thì Boss 1 xuất hiện. TẠM THỜI = 1 (người đầu tiên vào là Boss bắt đầu ngay, không còn phòng chờ). Muốn khôi phục: đặt 5 ở đây VÀ trong startPlayers() của firestore.rules
+  OPEN_CACHE_SEC: 30,                      // học sinh bấm Raid: đọc config/raidOpen (1 lượt), nhớ bấy nhiêu giây. Tăng = ít đọc hơn nhưng vào đợt mới chậm hơn
+  START_PLAYERS: 1,                        // [RULES startPlayers()] đủ ngần này người bấm vào thì Boss xuất hiện. TẠM THỜI = 1 (người đầu tiên vào là Boss bắt đầu ngay, không còn phòng chờ). Muốn khôi phục: đặt 5 ở đây VÀ trong startPlayers() của firestore.rules
   MAX_PLAYERS: 70,                         // [RULES] tối đa người chơi mỗi Boss
   BOSS_MIN: 15,                            // [RULES] thời gian tối đa mỗi Boss (phút); quá giờ mà chưa hạ = thất bại
-  BOSS2_DELAY_MIN: 5,                      // [RULES] Boss 2 xuất hiện sau khi Boss 1 kết thúc bấy nhiêu phút
-  LATEST_START_MIN: 22 * 60 + 30,          // [RULES] Boss 2 chỉ được bắt đầu trước 22:30 VN (chặn mở muộn qua đêm)
   LOBBY_POLL_SEC: 15, LOBBY_MAX_MIN: 10,   // phòng chờ: cứ 15 giây đọc 1 lần xem đủ người chưa; chờ tối đa 10 phút rồi dừng (bấm lại để chờ tiếp)
   GRACE_MIN: 3,                            // [RULES] vẫn nhận lượt gửi sát thương cuối tối đa 3 phút sau khi Boss hết giờ (rules dùng BOSS_MIN + GRACE_MIN)
   FLUSH_SEC: 120,                          // chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
@@ -262,7 +261,8 @@ CONFIG.QUALITIES = {
   uncommon: { name: 'Tốt', color: '#6fd36f' },
   rare: { name: 'Hiếm', color: '#5aa9ff' },
   epic: { name: 'Sử thi', color: '#c070ff' },
-  legendary: { name: 'Huyền thoại', color: '#ffb02e' }
+  legendary: { name: 'Huyền thoại', color: '#ffb02e' },
+  divine: { name: 'Thần thánh', color: '#d4af37' }   // vàng ánh kim; khung assets/ui/devine_frame.png
 };
 CONFIG.quality = function (key) {
   return this.QUALITIES[String(key || 'normal').toLowerCase()] || { name: String(key), color: '#b8c5a6' };
@@ -295,7 +295,10 @@ CONFIG.EFFECTS = {
   holyshield: { name: 'Thánh thuẫn', text: x => `${x}% sát thương nhận vào bằng 0` },
   sturdy: { name: 'Cường tráng', text: x => `Giảm ${x}% sát thương khi bị chí mạng` },
   smite: { name: 'Trừng phạt', text: x => `${x}% gây thêm sát thương bằng 25% HP kẻ địch (tối đa 2000)` },
-  berserk: { name: 'Cuồng chiến', text: x => `Mỗi 10% HP đã mất tăng ${x}% sát thương gây ra` }
+  berserk: { name: 'Cuồng chiến', text: x => `Mỗi 10% HP đã mất tăng ${x}% sát thương gây ra` },
+  // V6.5 — chỉ phẩm chất Thần thánh: holylight {type, stat, value} = tăng value cho chỉ số `stat` (HP/ATK/DEF/CRIT) MỖI CẤP người chơi; holyaura (mốc bộ đồ) = hào quang vàng (chỉ hình ảnh)
+  holylight: { name: 'Thánh quang', text: (x, e) => { const st = String((e && e.stat) || 'ATK').toUpperCase(); return `Tăng ${x}${st === 'CRIT' ? '%' : ''} ${st} mỗi cấp độ người chơi`; } },
+  holyaura: { name: 'Hào quang thánh quang', text: () => 'Hào quang vàng và vòng sáng bao quanh nhân vật (chỉ hiệu ứng hình ảnh)' }
 };
 CONFIG.EFFECT_NAMES = { recovery: 'Hồi phục', reducedmg: 'Giảm sát thương nhận', increasedmg: 'Tăng sát thương gây ra', steallife: 'Hút máu', lucky: 'May mắn' };
 

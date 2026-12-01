@@ -189,9 +189,16 @@ const Stage = {
     document.getElementById('mob').classList.toggle('ranked-opponent', monster.type === 'Ranked');
     if (!this.mob || this.mob.monster.key !== monster.key) this.createMob(monster);
     this.setMadness(Boolean(opts.madness));
+    this.applyAuras();
     document.getElementById('screen-game').classList.toggle('is-raid', Boolean(opts.raid));   // Boss Raid: sprite và chiêu của Boss ×1.5 (CSS)
     this.observe();
     this.drawHero(); this.drawMob(); this.sync();
+  },
+  // V6.5 — hào quang vàng + vòng sáng (CSS .holy-aura): người chơi khi đủ 2 món bộ Thánh quang; đối thủ Ranked/PvP khi bản chụp trang bị của họ đủ bộ.
+  applyAuras() {
+    const h = document.getElementById('hero'), m = document.getElementById('mob');
+    if (h) h.classList.toggle('holy-aura', Effects.hasAura(Player.data && Player.data.equip));
+    if (m) m.classList.toggle('holy-aura', Boolean(this.mob && this.mob.monster.type === 'Ranked' && Effects.hasAura(this.mob.monster.Eq)));
   },
   createMob(monster) {
     this.mob = { monster, mode: 'idle', i: 0, images: {} };
@@ -206,6 +213,7 @@ const Stage = {
     if (!this.mob || this.mob.monster.key !== monster.key) this.createMob(monster);
     else this.mob.monster = monster;
     this.setMadness(madness);
+    this.applyAuras();
     this.updateMobName();
     this.respawn();
   },

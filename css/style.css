@@ -674,6 +674,7 @@ h1,.auth-kicker,.ribbon,.ui-ribbon h1{color:var(--c-gold-lt)}
 .item-icon.q-rare{background-image:url("../assets/ui/rare_frame.png")}
 .item-icon.q-epic{background-image:url("../assets/ui/epic_frame.png")}
 .item-icon.q-legendary{background-image:url("../assets/ui/legendary_frame.png")}
+.item-icon.q-divine{background-image:url("../assets/ui/devine_frame.png")}
 .item-icon img{width:62%;height:62%}
 .item-icon-fallback{font-size:26px}
 .tile{padding:0;border:0;background:none;border-radius:10px}
@@ -1012,3 +1013,17 @@ select.reveal,.slot.reveal{outline:3px solid #ffd23f;outline-offset:-1px}
 .stage-drops .item-icon{width:44px;height:44px}
 .stage-drop-pct{font:14px/1 var(--pixel);color:#e3e8cd}
 @media (max-height:520px){.stage-drops .item-icon{width:32px;height:32px}.stage-drop-pct{font-size:12px}}
+
+/* [V6.5] ===== PHẨM CHẤT THẦN THÁNH + HÀO QUANG THÁNH QUANG =====
+   Khung ô: .item-icon.q-divine (ở khối [20]). Hào quang (chỉ hình ảnh, bộ "holy" mốc 2 món): class .holy-aura trên canvas #hero / #mob / #equip-portrait
+   = VÒNG TRÒN ánh sáng vàng ánh kim PHÍA SAU nhân vật, bên trong trong suốt (background của canvas, tâm tại (--holy-x, --holy-y) = (35%, 50%) khung sprite, nằm sau hình vẽ)
+   + viền sáng vàng (drop-shadow, theo sát sprite khi lao tới/đánh) + nhịp sáng chậm.
+   Đổi màu: --holy; đổi vị trí tâm: --holy-x / --holy-y; đổi cỡ: "30% 38%" (bán kính theo chiều ngang/dọc, giữ tỉ lệ 256:202 để luôn tròn); độ dày vòng: các mốc 62% → 100% (mốc đầu càng lớn vòng càng mảnh).
+   Đối thủ Ranked/PvP (#mob.ranked-opponent) bị lật ngang nên tâm đặt đối xứng ở 65%. Độ ưu tiên thấp hơn #hero.lunge-go... nên hoạt ảnh lao/đánh vẫn chạy bình thường. */
+canvas.holy-aura{--holy:#ffd24a;--holy-x:28%;--holy-y:28%;
+  background:radial-gradient(ellipse 26% 32% at var(--holy-x) var(--holy-y),transparent 0,transparent 62%,rgba(255,190,40,.3) 72%,rgba(255,244,190,.95) 80%,rgba(255,214,90,.6) 80%,transparent 90%);
+  filter:drop-shadow(0 0 3px var(--holy)) drop-shadow(0 0 10px rgba(255,190,40,.75));
+  animation:holy-pulse 2.2s ease-in-out infinite}
+canvas.holy-aura.ranked-opponent{--holy-x:65%}
+@keyframes holy-pulse{0%,100%{filter:drop-shadow(0 0 3px var(--holy)) drop-shadow(0 0 8px rgba(255,190,40,.55))}50%{filter:drop-shadow(0 0 5px #fff2b0) drop-shadow(0 0 16px rgba(255,200,60,.95))}}
+@media (prefers-reduced-motion:reduce){canvas.holy-aura{animation:none}}

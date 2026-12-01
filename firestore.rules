@@ -20,6 +20,8 @@ service cloud.firestore {
       // [RULES] Keep the item ID and slot lists in sync with equipments.json.
       function validItemId(id) {
         return id in [
+          'holy_sword', 'holy_spiritsword', 'holy_bow', 'holy_crossbow', 'holy_staff', 'holy_mace',
+          'holy_armor', 'holy_emperialarmor', 'holy_helmet', 'holy_crown', 'holy_shield', 'holy_seal',
           'warlord_sword', 'warlord_helmet', 'warlord_armor', 'warlord_ring', 'warlord_axe', 'warlord_spear',
           'chaos_staff', 'chaos_crown', 'chaos_cloak', 'chaos_necklace', 'chaos_spellbook', 'chaos_gloves',
           'hell_bow', 'hell_helmet', 'hell_armor', 'hell_banner', 'hell_kunai', 'hell_ring',
@@ -37,6 +39,7 @@ service cloud.firestore {
       function classPrefix(k) { return k.split('_')[0]; }
       function weaponIds() {
         return [
+          'holy_sword', 'holy_spiritsword', 'holy_bow', 'holy_crossbow', 'holy_staff', 'holy_mace',
           'warlord_sword', 'warlord_axe', 'warlord_spear',
           'chaos_staff', 'chaos_spellbook',
           'hell_bow', 'hell_kunai',
@@ -48,6 +51,7 @@ service cloud.firestore {
       }
       function armorIds() {
         return [
+          'holy_armor', 'holy_emperialarmor',
           'warlord_armor', 'chaos_cloak', 'hell_armor',
           'royal_armor', 'royal_cloak',
           'brave_armor', 'hunter_armor', 'priest_cloak',
@@ -56,6 +60,7 @@ service cloud.firestore {
       }
       function helmetIds() {
         return [
+          'holy_helmet', 'holy_crown',
           'warlord_helmet', 'chaos_crown', 'hell_helmet',
           'royal_helmet', 'royal_hood',
           'brave_helmet', 'hunter_helmet', 'priest_hood',
@@ -64,6 +69,7 @@ service cloud.firestore {
       }
       function accessoryIds() {
         return [
+          'holy_shield', 'holy_seal',
           'warlord_ring', 'chaos_necklace', 'chaos_gloves', 'hell_banner', 'hell_ring',
           'royal_emblem', 'mage_orb',
           'brave_belt', 'hunter_arrow', 'priest_cross',
@@ -459,24 +465,26 @@ service cloud.firestore {
     }
 
     // ===== Boss Raid (games/boss-battle.js; hằng số khớp CONFIG.RAID trong js/config.js — sửa cả hai nơi rồi Publish lại rules) =====
-    // raids/<khối>_<yyyymmdd>_<slot> với slot 1 = Boss 1, slot 2 = Boss 2:
+    // raids/<khối>_<mã đợt yyyymmddHHMM>_1 (V6.6: mỗi đợt chỉ 1 Boss, slot luôn = 1):
     //   { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt? }  (StartAt/DefeatedAt = giờ MÁY CHỦ)
     // raids/<id>/players/<UID> = { Nickname, Damage, LastFlush }: sát thương cộng dồn của từng người (xếp hạng top 10).
-    // Luồng: Boss 1 được tạo bởi người đầu tiên bấm vào trong 19:00–21:00 VN (chưa có StartAt = phòng chờ); người thứ 5 vào thì ghi StartAt = request.time (Boss bắt đầu).
-    // Boss kéo dài 15 phút kể từ StartAt (thêm 3 phút gia hạn cho lượt gửi sát thương cuối). Hạ Boss: người nào phát hiện Damage >= MaxHP ghi DefeatedAt.
-    // Boss 2 chỉ được tạo SAU Boss 1 kết thúc (DefeatedAt hoặc StartAt+15') cộng 5 phút, trước 22:30 VN, và có StartAt = giờ tạo. Boss đã mở thì chạy nốt kể cả quá 21:00.
+    // Luồng: GIÁO VIÊN MỞ ĐỢT ở trang admin (config/raidOpen { Grade, Id, Open, OpenedAt }); người đầu tiên của khối đó bấm vào TẠO Boss (rules đọc config/raidOpen 1 lượt:
+    // Open == true, Grade và Id khớp id Boss). Hiện START_PLAYERS = 1 nên Boss có StartAt = giờ tạo. Boss kéo dài 15 phút (thêm 3 phút gia hạn cho lượt gửi cuối).
+    // Hạ Boss: người nào phát hiện Damage >= MaxHP ghi DefeatedAt. Hết đợt thì không ai vào được nữa; admin mở đợt mới (mã Id mới) để đánh tiếp. KHÔNG còn lịch tuần/giờ cố định.
     // Chống gian lận cơ bản: mỗi lần chỉ cộng ≤ 60000, cách nhau ≥ 105s, Damage của Boss chỉ tăng ĐÚNG bằng phần tăng của người gửi (getAfter, cùng batch),
     // Players chỉ tăng 1 mỗi lần và chỉ cùng lúc tạo tài liệu người chơi, tối đa 70. Không chặn được người sửa mã gửi đúng mức trần mỗi lần.
     // ===== CẤU HÌNH DO ADMIN QUẢN LÝ =====
-    // config/raidSchedule: lịch Boss Raid (xem scheduledGrades() trong match /raids). Học sinh đã đăng nhập chỉ ĐỌC (get); chỉ admin được ghi.
+    // config/raidOpen: đợt Boss Raid đang mở. Học sinh đã đăng nhập chỉ ĐỌC (get); chỉ admin được ghi (mỗi lần mở = ghi đè với Id mới; đóng = Open false).
     match /config/{docId} {
-      allow get: if request.auth != null && docId == 'raidSchedule';
+      allow get: if request.auth != null && docId == 'raidOpen';
       allow list: if false;
-      allow create, update: if isAdmin() && docId == 'raidSchedule'
-        && request.resource.data.keys().hasOnly(['Weekly', 'Dates', 'Pins', 'UpdatedAt'])
-        && request.resource.data.Weekly is map && request.resource.data.Dates is map
-        && request.resource.data.Dates.size() <= 200
-        && (!('Pins' in request.resource.data) || (request.resource.data.Pins is map && request.resource.data.Pins.size() <= 200));   // Pins: ghim Boss theo ngày {yyyymmdd: {1: key, 2: key}}
+      allow create, update: if isAdmin() && docId == 'raidOpen'
+        && request.resource.data.keys().hasOnly(['Grade', 'Id', 'Open', 'OpenedAt'])
+        && request.resource.data.keys().hasAll(['Grade', 'Id', 'Open', 'OpenedAt'])
+        && request.resource.data.Grade in ['6', '7', '8', '9']
+        && request.resource.data.Id is string && request.resource.data.Id.matches('^[0-9]{12}$')
+        && request.resource.data.Open is bool
+        && request.resource.data.OpenedAt == request.time;
       allow delete: if false;
     }
 
@@ -488,55 +496,31 @@ service cloud.firestore {
         return request.auth != null
           && parts().size() == 3
           && raidGrade() in ['6', '7', '8', '9']
-          && slot() in ['1', '2']
+          && slot() == '1'
           && request.auth.token.email.matches('.*[.]' + raidGrade() + '@students[.]rpg-game[.]example');
       }
-      function dayInt() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
-      function isToday() { return int(parts()[1]) == dayInt(); }
-      function minuteOfDay() { return request.time.hours() * 60 + request.time.minutes(); }
-      // [RULES] LỊCH RAID — khớp CONFIG.RAID.SCHEDULE (js/config.js). Thứ trong tuần theo UTC được TỰ TÍNH từ mili-giây (KHÔNG dùng dayOfWeek() vì quy ước
-      // đánh số của nó khác giả định cũ — đã làm khối 7 bị chặn vào thứ Năm và khối 8 bị chặn vào thứ Sáu). Ngày 1/1/1970 là Thứ Năm → 0 = Thứ Hai … 6 = Chủ Nhật.
-      // UTC cùng ngày với giờ VN trong khung 19:00–22:30 VN. Mặc định: T2, T3, T5, T7 → khối 7 · T4, T6 → khối 6 và 8 · Chủ nhật → khối 9.
-      function weekdayMon0() { return (math.floor(request.time.toMillis() / 86400000) + 3) % 7; }
-      function defaultGrades() {
-        return (weekdayMon0() == 0 || weekdayMon0() == 1 || weekdayMon0() == 3 || weekdayMon0() == 5) ? ['7']
-          : ((weekdayMon0() == 2 || weekdayMon0() == 4) ? ['6', '8'] : ['9']);
+      // [RULES] đợt đang mở: config/raidOpen có Open == true, Grade khớp khối và Id khớp mã đợt trong id Boss. CHỈ kiểm khi TẠO Boss (1 lượt đọc mỗi Boss).
+      function openPath() { return /databases/$(database)/documents/config/raidOpen; }
+      function sessionOpen() {
+        return exists(openPath())
+          && get(openPath()).data.Open == true
+          && get(openPath()).data.Grade == raidGrade()
+          && get(openPath()).data.Id == parts()[1];
       }
-      // LỊCH DO ADMIN ĐẶT: tài liệu config/raidSchedule { Weekly: {"2": ["7"], … "8": ["9"]}, Dates: {"yyyymmdd": ["6","7"]} } (2 = Thứ Hai … 8 = Chủ nhật).
-      // Dates ghi đè Weekly; mảng rỗng = đóng. Chưa có tài liệu → dùng defaultGrades() ở trên. CHỈ kiểm tra khi TẠO Boss (≈ 1–2 lượt đọc mỗi Boss mỗi ngày):
-      // đã có tài liệu Boss nghĩa là hôm nay hợp lệ, nên cập nhật/tạo người chơi KHÔNG đọc lịch nữa (không tốn đọc cho mỗi lần gửi sát thương).
-      function schedPath() { return /databases/$(database)/documents/config/raidSchedule; }
-      function scheduledGrades() {
-        return !exists(schedPath()) ? defaultGrades()
-          : ((('Dates' in get(schedPath()).data) && (string(dayInt()) in get(schedPath()).data.Dates)) ? get(schedPath()).data.Dates[string(dayInt())]
-          : ((('Weekly' in get(schedPath()).data) && (string(weekdayMon0() + 2) in get(schedPath()).data.Weekly)) ? get(schedPath()).data.Weekly[string(weekdayMon0() + 2)] : []));
-      }
-      function isScheduled() { return raidGrade() in scheduledGrades(); }
-      // [RULES] số người cần để Boss 1 xuất hiện (CONFIG.RAID.START_PLAYERS). TẠM THỜI = 1: người đầu tiên tạo Boss là Boss bắt đầu ngay (StartAt = giờ tạo). Khôi phục = 5.
+      // [RULES] số người cần để Boss xuất hiện (CONFIG.RAID.START_PLAYERS). TẠM THỜI = 1: người đầu tiên tạo Boss là Boss bắt đầu ngay (StartAt = giờ tạo). Khôi phục = 5.
       function startPlayers() { return 1; }
-      // [RULES] cửa kích hoạt Boss 1: 19:00–21:00 VN = phút 720–840 UTC (CONFIG.RAID.OPEN_MIN / CLOSE_MIN).
-      function openNow() { return minuteOfDay() >= 720 && minuteOfDay() < 840; }
-      // [RULES] Boss 2 chỉ bắt đầu trước 22:30 VN = phút 930 UTC (CONFIG.RAID.LATEST_START_MIN).
-      function boss2NotTooLate() { return minuteOfDay() < 930; }
       // HP tối đa Boss do game đọc từ assets/raid/raid_boss.json (rules không đọc được file này) → chỉ kiểm khoảng hợp lệ 1.000–5.000.000.
       // (Đánh đổi: HP không còn bị khóa cứng; người sửa mã có thể tạo Boss với HP thấp hơn trong khoảng này.)
       function bossMaxOk(v) { return v is int && v >= 1000 && v <= 5000000; }
-      // [RULES] thời gian Boss: 15 phút (CONFIG.RAID.BOSS_MIN); lượt gửi cuối còn được nhận đến 18 phút (BOSS_MIN + GRACE_MIN); Boss 2 sau Boss 1 5 phút (BOSS2_DELAY_MIN).
+      // [RULES] thời gian Boss: 15 phút (CONFIG.RAID.BOSS_MIN); lượt gửi cuối còn được nhận đến 18 phút (BOSS_MIN + GRACE_MIN).
       function bossPath() { return /databases/$(database)/documents/raids/$(raidId); }
-      function boss1Path() { return /databases/$(database)/documents/raids/$(raidGrade() + '_' + parts()[1] + '_1'); }
       function playerPath() { return /databases/$(database)/documents/raids/$(raidId)/players/$(request.auth.uid); }
-      // Boss 1 đã kết thúc ≥ 5 phút trước thời điểm hiện tại (mốc kết thúc = DefeatedAt nếu đã hạ, ngược lại StartAt + 15 phút).
-      function boss1EndedLongEnough() {
-        let b1 = get(boss1Path()).data;
-        return 'StartAt' in b1
-          && request.time >= (('DefeatedAt' in b1) ? b1.DefeatedAt : b1.StartAt + duration.value(15, 'm')) + duration.value(5, 'm');
-      }
 
       allow get: if isAdmin() || isStudentOfRaid();
       allow list: if isAdmin();
 
-      // Tạo Boss: người đầu tiên (kèm tài liệu người chơi của chính mình trong cùng batch). Boss 2 có StartAt = giờ tạo.
-      allow create: if isStudentOfRaid() && isToday() && isScheduled()
+      // Tạo Boss: người đầu tiên của đợt đang mở (kèm tài liệu người chơi của chính mình trong cùng batch).
+      allow create: if isStudentOfRaid() && sessionOpen()
         && request.resource.data.keys().hasOnly(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'StartAt'])
         && request.resource.data.keys().hasAll(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt'])
         && bossMaxOk(request.resource.data.MaxHP)
@@ -545,13 +529,11 @@ service cloud.firestore {
         && request.resource.data.Slot == int(slot())
         && request.resource.data.CreatedAt == request.time
         && existsAfter(playerPath())
-        && (slot() == '1'
-          ? (openNow() && (startPlayers() <= 1 ? request.resource.data.StartAt == request.time : !('StartAt' in request.resource.data)))
-          : (boss2NotTooLate() && request.resource.data.StartAt == request.time && boss1EndedLongEnough()));
+        && (startPlayers() <= 1 ? request.resource.data.StartAt == request.time : !('StartAt' in request.resource.data));
 
-      allow update: if isStudentOfRaid() && isToday() && (joinOk() || flushOk() || defeatOk());
+      allow update: if isStudentOfRaid() && (joinOk() || flushOk() || defeatOk());
 
-      // (1) Vào Boss: Players + 1 (≤ 70) cùng lúc tạo tài liệu người chơi. Phòng chờ (chưa có StartAt): trong cửa 19–21h; người thứ 5 ghi StartAt = request.time.
+      // (1) Vào Boss: Players + 1 (≤ 70) cùng lúc tạo tài liệu người chơi. Phòng chờ (chưa có StartAt, chỉ khi START_PLAYERS > 1): đợt còn mở; người đủ số ghi StartAt = request.time.
       //     Boss đang chạy (đã có StartAt): trong 15 phút, chưa hạ.
       function joinOk() {
         let o = resource.data;
@@ -563,7 +545,7 @@ service cloud.firestore {
             ? (!('StartAt' in request.resource.data.diff(resource.data).affectedKeys())
               && request.time < o.StartAt + duration.value(15, 'm')
               && !('DefeatedAt' in o) && o.Damage < o.MaxHP)
-            : (openNow() && (n.Players >= startPlayers() ? n.StartAt == request.time : !('StartAt' in n))));
+            : (sessionOpen() && (n.Players >= startPlayers() ? n.StartAt == request.time : !('StartAt' in n))));
       }
       // (2) Gửi sát thương: Damage tăng ≤ 60000, bằng đúng phần tăng của người gửi; trong 15 phút + 3 phút gia hạn kể từ StartAt.
       function flushOk() {
@@ -593,7 +575,7 @@ service cloud.firestore {
         allow list: if isAdmin() || (isStudentOfRaid() && request.query.limit <= 10);
 
         // Tạo tài liệu người chơi: chỉ cùng batch với việc Boss tăng Players đúng 1 (hoặc Boss được tạo với Players = 1).
-        allow create: if isStudentOfRaid() && puid == request.auth.uid && isToday()
+        allow create: if isStudentOfRaid() && puid == request.auth.uid
           && request.resource.data.keys().hasOnly(['Nickname', 'Damage', 'LastFlush'])
           && request.resource.data.keys().hasAll(['Nickname', 'Damage', 'LastFlush'])
           && request.resource.data.Nickname is string
@@ -605,7 +587,7 @@ service cloud.firestore {
             : getAfter(bossPath()).data.Players == 1);
 
         // Gửi sát thương: ≤ 60000 mỗi lần, cách nhau ≥ 105s, trong thời gian của Boss (StartAt + 18 phút).
-        allow update: if isStudentOfRaid() && puid == request.auth.uid && isToday()
+        allow update: if isStudentOfRaid() && puid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Damage', 'LastFlush'])
           && 'StartAt' in get(bossPath()).data
           && request.time < get(bossPath()).data.StartAt + duration.value(18, 'm')

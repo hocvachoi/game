@@ -1,4 +1,364 @@
 {
+  "holy_sword": {
+    "name": "Thánh quang.Kiếm Thánh",
+    "slot": "weapon",
+    "class": [
+      "warrior"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 120,
+      "DEF": 150,
+      "CRIT": 10
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2
+    },
+    {
+      "type": "burn",
+      "value": 150
+    }
+    ],
+    "image": "/assets/items/devine/holy_sword.png",
+    "price": {
+      "gold": 20000,
+      "gem": 90
+    }
+  },
+  "holy_mace": {
+    "name": "Thánh quang.Thiên Chuỳ",
+    "slot": "weapon",
+    "class": [
+      "warrior"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 0,
+      "ATK": 100,
+      "DEF": 0,
+      "CRIT": 30
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2.5
+    },
+    {
+      "type": "Berserk",
+      "value": 25
+    }
+    ],
+    "image": "/assets/items/devine/holy_mace.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_bow": {
+    "name": "Thánh quang.Cung Thánh",
+    "slot": "weapon",
+    "class": [
+      "archer"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 100,
+      "DEF": 100,
+      "CRIT": 30
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2
+    },
+    {
+      "type": "Pierce",
+      "value": 25
+    }
+    ],
+    "image": "/assets/items/devine/holy_bow.png",
+    "price": {
+      "gold": 25000,
+      "gem": 90
+    }
+  },
+  "holy_crossbow": {
+    "name": "Thánh quang.Liên nỏ",
+    "slot": "weapon",
+    "class": [
+      "archer"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 50,
+      "DEF": 100,
+      "CRIT": 10
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "CRIT",
+      "value": 0.25
+    },
+    {
+      "type": "Ambush",
+      "value": 70
+    }
+    ],
+    "image": "/assets/items/devine/holy_crossbow.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_staff": {
+    "name": "Thánh quang.Trượng Thánh",
+    "slot": "weapon",
+    "class": [
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 150,
+      "DEF": 100,
+      "CRIT": 10
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2.1
+    },
+    {
+      "type": "steallife",
+      "value": 15
+    }
+    ],
+    "image": "/assets/items/devine/holy_staff.png",
+    "price": {
+      "gold": 10000,
+      "gem": 100
+    }
+  },
+  "holy_spiritsword": {
+    "name": "Thánh quang.Linh kiếm",
+    "slot": "weapon",
+    "class": [
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 50,
+      "DEF": 100,
+      "CRIT": 15
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2.6
+    },
+    {
+      "type": "Smite",
+      "value": 30
+    }
+    ],
+    "image": "/assets/items/devine/holy_spiritsword.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_armor": {
+    "name": "Thánh quang.Giáp Thánh",
+    "slot": "armor",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 100,
+      "DEF": 100,
+      "CRIT": 0
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "HP",
+      "value": 7
+    },
+    {
+      "type": "sturdy",
+      "value": 60
+    }
+    ],
+    "image": "/assets/items/devine/holy_armor.png",
+    "price": {
+      "gold": 30000,
+      "gem": 120
+    }
+  },
+  "holy_emperialarmor": {
+    "name": "Thánh quang.Hoàng bào",
+    "slot": "armor",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 400,
+      "ATK": 0,
+      "DEF": 100,
+      "CRIT": 0
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 1.8
+    },
+    {
+      "type": "steallife",
+      "value": 18
+    }
+    ],
+    "image": "/assets/items/devine/holy_emperialarmor.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_helmet": {
+    "name": "Thánh quang.Mũ Thánh",
+    "slot": "helmet",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 100,
+      "DEF": 150,
+      "CRIT": 10
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "DEF",
+      "value": 2
+    },
+    {
+      "type": "reducedmg",
+      "value": 20
+    }
+    ],
+    "image": "/assets/items/devine/holy_helmet.png",
+    "price": {
+      "gold": 30000,
+      "gem": 120
+    }
+  },
+  "holy_crown": {
+    "name": "Thánh quang. Vương miện",
+    "slot": "helmet",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 0,
+      "ATK": 100,
+      "DEF": 100,
+      "CRIT": 10
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "HP",
+      "value": 6
+    },
+    {
+      "type": "thorn",
+      "value": 100
+    }
+    ],
+    "image": "/assets/items/devine/holy_crown.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_shield": {
+    "name": "Khiên Thánh",
+    "slot": "accessory",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 100,
+      "ATK": 50,
+      "DEF": 50,
+      "CRIT": 0
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "DEF",
+      "value": 2.5
+    },
+    {
+      "type": "Holyshield",
+      "value": 20
+    }],
+    "image": "/assets/items/devine/holy_shield.png",
+    "price": {
+      "gold": null,
+      "gem": null
+    }
+  },
+  "holy_seal": {
+    "name": "Ấn Thánh",
+    "slot": "accessory",
+    "class": [
+      "warrior",
+      "archer",
+      "mage"
+    ],
+    "quality": "divine",
+    "stats": {
+      "HP": 200,
+      "ATK": 0,
+      "DEF": 100,
+      "CRIT": 0
+    },
+    "effect": [{
+      "type": "holylight",
+      "stat": "HP",
+      "value": 4
+    },
+    {
+      "type": "blessing",
+      "value": 3
+    }],
+    "image": "/assets/items/devine/holy_seal.png",
+    "price": {
+      "gold": 35000,
+      "gem": 150
+    }
+  },
+
+
   "warlord_sword": {
     "name": "Kiếm Chiến Thần",
     "slot": "weapon",
@@ -37,7 +397,7 @@
     },
     "effect": {
       "type": "Holyshield",
-      "value": 10
+      "value": 15
     },
     "image": "/assets/items/legendary/warlord_helmet.png",
     "price": {
@@ -82,8 +442,8 @@
       "CRIT": 10
     },
     "effect": {
-      "type": "blessing",
-      "value": 3
+      "type": "Pierce",
+      "value": 15
     },
     "image": "/assets/items/legendary/warlord_ring.png",
     "price": {
@@ -175,7 +535,7 @@
     },
     "effect": {
       "type": "increasedmg",
-      "value": 5
+      "value": 10
     },
     "image": "/assets/items/legendary/chaos_crown.png",
     "price": {
@@ -244,7 +604,7 @@
     },
     "effect": {
       "type": "increasedmg",
-      "value": 20
+      "value": 15
     },
     "image": "/assets/items/legendary/chaos_spellbook.png",
     "price": {
@@ -267,7 +627,7 @@
     },
     "effect": {
       "type": "Smite",
-      "value": 10
+      "value": 15
     },
     "image": "/assets/items/legendary/chaos_gloves.png",
     "price": {
@@ -335,8 +695,8 @@
       "CRIT": 0
     },
     "effect": {
-      "type": "sturdy",
-      "value":40
+      "type": "Holyshield",
+      "value":15
     },
     "image": "/assets/items/legendary/hell_armor.png",
     "price": {
@@ -404,7 +764,8 @@
       "CRIT": 10
     },
     "effect": {
-      "type": null
+      "type": "increasedmg",
+      "value": 10
     },
     "image": "/assets/items/legendary/hell_ring.png",
     "price": {

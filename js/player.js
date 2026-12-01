@@ -194,6 +194,8 @@ const Player = {
       const it = this.item(id);
       if (it && it.power && this.usable(it, classKey)) Object.entries(it.bonus).forEach(([k, v]) => { if (k in s) s[k] += Number(v) || 0; });
     });
+    const holy = Effects.holyBonus(equip, level);   // V6.5 Thánh quang: +giá trị × cấp
+    Object.entries(holy).forEach(([k, v]) => { if (k in s) s[k] += k === 'CRIT' ? v : Math.round(v); });
     s.HP = Math.max(1, s.HP); s.ATK = Math.max(0, s.ATK); s.DEF = Math.max(0, s.DEF);
     s.CRIT = Math.max(0, Math.min(100, Math.round(s.CRIT * 10) / 10));
     return s;

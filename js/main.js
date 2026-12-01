@@ -323,7 +323,7 @@ $('#game-back').onclick = () => {
   renderLevels();
 };
 
-Auth.onAuthStateChanged(async (user, authError) => {
+if (!window.SCHOOL_PC_BLOCKED) Auth.onAuthStateChanged(async (user, authError) => {   // V6.6: máy chưa xác nhận là máy trường thì không đăng nhập/vào game (js/schoolpc.js)
   if (authError) {
     showLoginError(authError.message);
     return;

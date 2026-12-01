@@ -91,49 +91,33 @@
   </section>
 
   <section class="card" id="sched-card" hidden>
-    <h2>Lịch Boss Raid</h2>
-    <div class="small">Đặt khối nào được đánh Boss Raid: <b>lịch tuần</b> (lặp lại mỗi tuần) và <b>ngày riêng</b> (ghi đè lịch tuần của đúng ngày đó; bỏ chọn hết khối = hôm đó nghỉ). Bấm <b>Lưu lịch</b> để áp dụng cho game. Chưa lưu lần nào thì game dùng lịch mặc định trong mã.</div>
-    <div id="sc-weekly"></div>
-    <h2 style="font-size:16px;margin-top:6px">Ngày riêng</h2>
+    <h2>Mở Boss Raid</h2>
+    <div class="small">Chọn <b>một khối</b> rồi bấm <b>Mở Raid</b>: học sinh khối đó bấm nút Boss Raid trong game là vào đánh được (mỗi đợt <b>1 Boss</b>, chọn ngẫu nhiên). Mở bao nhiêu lần trong ngày cũng được; mỗi lần mở là một <b>đợt mới</b> (HP, xếp hạng và thưởng riêng). Đợt kết thúc khi Boss bị hạ hoặc hết 15 phút; muốn đánh tiếp thì mở đợt mới. Không còn lịch tuần / giờ cố định.</div>
     <div class="row">
-      <label>Ngày (giờ VN)
-        <input id="sc-date" type="date">
+      <label>Khối
+        <select id="op-grade"><option>6</option><option selected>7</option><option>8</option><option>9</option></select>
       </label>
-      <label>Khối được mở
-        <span id="sc-date-grades" style="display:flex;gap:10px;padding:8px 0"></span>
-      </label>
-      <button id="sc-add" type="button" class="alt" style="align-self:end">Thêm / sửa ngày</button>
+      <button id="op-open" type="button" style="align-self:end">Mở Raid</button>
+      <button id="op-close" type="button" class="alt" style="align-self:end">Đóng Raid</button>
+      <button id="op-load" type="button" class="alt" style="align-self:end">Xem đợt hiện tại</button>
     </div>
-    <div class="row">
-      <label>Ghim Boss 1 (key, bỏ trống = random)
-        <input id="sc-pin1" maxlength="32" placeholder="vd: raid_boss" autocomplete="off">
-      </label>
-      <label>Ghim Boss 2 (key, bỏ trống = random)
-        <input id="sc-pin2" maxlength="32" placeholder="vd: thunder_god" autocomplete="off">
-      </label>
-      <button id="sc-pin" type="button" class="alt" style="align-self:end">Ghim Boss cho ngày đã chọn</button>
-    </div>
-    <div class="small">Boss mỗi lượt mặc định được game chọn ngẫu nhiên theo khối + ngày + lượt trong danh sách <b>assets/raid/raid_bosses.json</b> của game. Ghim chỉ áp dụng cho ngày đã chọn ở trên (mọi khối của ngày đó); <b>key</b> là trường "key" trong raid_bosses.json. Có thể ghim một ngày không có trong lịch riêng (khi đó vẫn theo lịch tuần).</div>
-    <div id="sc-dates"></div>
-    <div class="row">
-      <button id="sc-load" type="button" class="alt">Tải lịch hiện tại</button>
-      <button id="sc-save" type="button">Lưu lịch</button>
-    </div>
-    <div class="warn">Giờ mở cửa (19:00–21:00 VN), thời lượng Boss… vẫn theo cấu hình game. Hiện Boss 1 bắt đầu ngay khi có 1 người vào (đã bỏ điều kiện 5 người). Khi lưu, các ngày riêng đã qua được tự xóa. Chi phí: tải lịch = 1 lượt đọc; lưu lịch = 1 lượt ghi; mỗi lượt học sinh bấm vào Raid = 1 lượt đọc (nhớ 5 phút); Rules chỉ đọc lịch khi TẠO Boss (≈ 1–2 lượt mỗi Boss).</div>
+    <div id="op-state" class="small"></div>
+    <div class="warn">Chi phí: Mở Raid = 1 lượt đọc + 1 lượt ghi; Đóng Raid = 1 đọc + 1 ghi; mỗi lần học sinh bấm Raid = 1 lượt đọc (nhớ 30 giây); Rules đọc thêm 1 lượt khi người đầu tiên tạo Boss. Mở sang khối khác khi đợt cũ chưa đóng thì đợt cũ bị thay thế (người đang đánh vẫn đánh nốt được). Học sinh có thể mất tối đa 30 giây để thấy đợt mới.</div>
   </section>
 
   <section class="card" id="raid-card" hidden>
     <h2>Chốt thưởng Boss Raid (top 10 sát thương)</h2>
     <div class="row">
-      <label>Ngày (giờ VN)
-        <input id="rd-date" type="date">
-      </label>
       <label>Khối
         <select id="rd-grade"><option>6</option><option>7</option><option>8</option><option>9</option></select>
       </label>
-      <label>Boss
-        <select id="rd-slot"><option value="1">Boss 1</option><option value="2">Boss 2</option></select>
+      <label>Mã đợt (yyyymmddHHMM giờ VN)
+        <input id="rd-sid" maxlength="12" placeholder="vd 202612011930" autocomplete="off" inputmode="numeric">
       </label>
+      <label>Hoặc chọn đợt gần đây
+        <select id="rd-recent"><option value="">(bấm "Tải đợt gần đây")</option></select>
+      </label>
+      <button id="rd-load" type="button" class="alt" style="align-self:end">Tải đợt gần đây</button>
     </div>
     <div class="small">Phần thưởng cho top 10 sát thương, chia 4 bậc. Mỗi bậc gồm Gold (≤ 5000), Crystal (≤ 50) và tùy chọn ID trang bị (vd <code>iron_sword</code>; để trống nếu không tặng). Đây là phần thưởng MẶC ĐỊNH — chỉnh tùy ý. <b>Boss chưa bị hạ (thất bại) chỉ nhận 50% Gold và Crystal (làm tròn xuống), không có trang bị</b> — trang tính sẵn khi xem trước. Cùng điểm thì cùng hạng; người đồng hạng ở ranh giới top 10 cũng nhận thưởng như bậc 4–10.</div>
     <div id="rd-grid"></div>
@@ -142,7 +126,7 @@
       <button id="rd-commit" type="button" disabled>Chốt thưởng Raid</button>
     </div>
     <div id="rd-out"></div>
-    <div class="warn">Chốt sau 21:02 (khi trận đã đóng). Phiếu đã tạo không sửa/xóa được từ trang này. Hạng xếp kiểu thi đấu (cùng điểm cùng hạng, người sau bị nhảy hạng); trang đọc tối đa 30 người đầu để tính đồng hạng.</div>
+    <div class="warn">Chốt sau khi đợt đã kết thúc (Boss bị hạ hoặc đã quá 15 phút kể từ lúc bắt đầu). Phiếu đã tạo không sửa/xóa được từ trang này. Hạng xếp kiểu thi đấu (cùng điểm cùng hạng, người sau bị nhảy hạng); trang đọc tối đa 30 người đầu để tính đồng hạng.</div>
   </section>
 
   <section class="card" id="ranked-card" hidden>
@@ -425,89 +409,45 @@ $('#rw-commit').onclick = async () => {
   } finally { $('#rw-preview').disabled = false; }
 };
 
-// ================= LỊCH BOSS RAID =================
-// Ghi/đọc tài liệu config/raidSchedule = { Weekly: {"2": ["7"], …, "8": ["9"]}, Dates: {"yyyymmdd": ["6","7"]}, UpdatedAt }.
-// Khóa Weekly: 2 = Thứ Hai … 7 = Thứ Bảy, 8 = Chủ nhật. Quyền ghi do firestore.rules (isAdmin) quyết định.
-const SC_DAYS = [[2, 'Thứ Hai'], [3, 'Thứ Ba'], [4, 'Thứ Tư'], [5, 'Thứ Năm'], [6, 'Thứ Sáu'], [7, 'Thứ Bảy'], [8, 'Chủ nhật']], SC_GRADES = ['6', '7', '8', '9'];
-const SC_DEFAULT = { 2: ['7'], 3: ['7'], 4: ['6', '8'], 5: ['7'], 6: ['6', '8'], 7: ['7'], 8: ['9'] };   // lịch mặc định cũ của game
-let sched = { Weekly: JSON.parse(JSON.stringify(SC_DEFAULT)), Dates: {}, Pins: {} };
-const vnToday = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
-const gradeBoxes = (checked, onChange) => {
-  const wrap = el('span'); wrap.style.cssText = 'display:flex;gap:10px';
-  SC_GRADES.forEach(g => {
-    const lb = document.createElement('label'); lb.style.cssText = 'display:flex;gap:4px;align-items:center;font-weight:400';
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = g; cb.checked = checked.includes(g);
-    if (onChange) cb.onchange = () => onChange([...wrap.querySelectorAll('input:checked')].map(x => x.value));
-    lb.append(cb, document.createTextNode('Khối ' + g)); wrap.append(lb);
-  });
-  return wrap;
+// ================= MỞ BOSS RAID (V6.6) =================
+// Ghi tài liệu config/raidOpen = { Grade, Id (yyyymmddHHMM giờ VN, tăng dần), Open, OpenedAt }. Mỗi lần mở = đợt mới (Id mới); Raid đóng = Open false.
+// Quyền ghi do firestore.rules (isAdmin) quyết định. Id luôn lớn hơn Id đợt trước (nếu cùng phút thì +1 phút) để không dùng lại Boss của đợt cũ.
+const opIdFrom = ms => new Date(ms + 7 * 3600 * 1000).toISOString().replace(/\D/g, '').slice(0, 12);
+const opText = d => d ? `Khối ${d.Grade} · đợt ${d.Id.slice(6, 8)}/${d.Id.slice(4, 6)} ${d.Id.slice(8, 10)}:${d.Id.slice(10, 12)} · ${d.Open ? 'ĐANG MỞ' : 'đã đóng'}` : 'Chưa có đợt nào.';
+async function opRead() { const snap = await db.collection('config').doc('raidOpen').get(); return snap.exists ? snap.data() : null; }
+$('#op-load').onclick = async () => {
+  $('#op-load').disabled = true; log('Đang đọc đợt Raid…');
+  try { const d = await opRead(); $('#op-state').textContent = opText(d); log('Đợt Raid hiện tại: ' + opText(d), 'ok'); }
+  catch (e) { log('Không đọc được: ' + e.message + '\nGợi ý: email đăng nhập phải nằm trong isAdmin() của firestore.rules và rules đã Publish (có phần match /config).', 'err'); }
+  finally { $('#op-load').disabled = false; }
 };
-function renderSched() {
-  const table = el('table');
-  SC_DAYS.forEach(([k, name]) => {
-    const tr = el('tr'), td1 = el('td', name), td2 = el('td');
-    td2.append(gradeBoxes(sched.Weekly[k] || [], list => { sched.Weekly[k] = list; }));
-    tr.append(td1, td2); table.append(tr);
-  });
-  $('#sc-weekly').replaceChildren(table);
-  const keys = [...new Set([...Object.keys(sched.Dates), ...Object.keys(sched.Pins)])].sort(), box = el('table');
-  keys.forEach(k => {
-    const tr = el('tr'), del = el('button', 'Xóa'); del.type = 'button'; del.className = 'alt';
-    del.onclick = () => { delete sched.Dates[k]; delete sched.Pins[k]; renderSched(); };
-    const d = el('td'); d.append(del); const pin = sched.Pins[k] || {};
-    const pinText = (pin[1] || pin[2]) ? `Boss 1: ${pin[1] || 'random'} · Boss 2: ${pin[2] || 'random'}` : 'Boss: random';
-    tr.append(el('td', `${k.slice(6)}/${k.slice(4, 6)}/${k.slice(0, 4)}`),
-      el('td', sched.Dates[k] ? (sched.Dates[k].length ? 'Khối ' + sched.Dates[k].join(', ') : 'NGHỈ (không mở Raid)') : 'Theo lịch tuần'), el('td', pinText), d);
-    box.append(tr);
-  });
-  $('#sc-dates').replaceChildren(keys.length ? box : el('div', 'Chưa có ngày riêng / ghim Boss nào.', 'small'));
-}
-(function initSched() {
-  $('#sc-date').value = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-  $('#sc-date-grades').replaceChildren(gradeBoxes([], null));
-  renderSched();
-})();
-$('#sc-add').onclick = () => {
-  const day = $('#sc-date').value.replace(/-/g, '');
-  if (!/^\d{8}$/.test(day)) { log('Hãy chọn ngày.', 'err'); return; }
-  if (day < vnToday()) { log('Ngày đã qua, không cần đặt lịch.', 'err'); return; }
-  if (Object.keys(sched.Dates).length >= 200 && !sched.Dates[day]) { log('Tối đa 200 ngày riêng.', 'err'); return; }
-  sched.Dates[day] = [...$('#sc-date-grades').querySelectorAll('input:checked')].map(x => x.value);
-  renderSched(); log('Đã thêm vào danh sách (chưa lưu). Bấm "Lưu lịch" để áp dụng.', 'ok');
-};
-$('#sc-pin').onclick = () => {
-  const day = $('#sc-date').value.replace(/-/g, ''), keyOk = v => /^[A-Za-z0-9_-]{1,32}$/.test(v);
-  if (!/^\d{8}$/.test(day)) { log('Hãy chọn ngày.', 'err'); return; }
-  if (day < vnToday()) { log('Ngày đã qua, không cần ghim.', 'err'); return; }
-  const p1 = $('#sc-pin1').value.trim(), p2 = $('#sc-pin2').value.trim();
-  if ((p1 && !keyOk(p1)) || (p2 && !keyOk(p2))) { log('Key Boss chỉ gồm chữ không dấu, số, _ và - (tối đa 32 ký tự).', 'err'); return; }
-  if (!p1 && !p2) { delete sched.Pins[day]; renderSched(); log('Đã bỏ ghim Boss của ngày này (chưa lưu).', 'ok'); return; }
-  sched.Pins[day] = {}; if (p1) sched.Pins[day][1] = p1; if (p2) sched.Pins[day][2] = p2;
-  renderSched(); log('Đã ghim Boss (chưa lưu). Bấm "Lưu lịch" để áp dụng.', 'ok');
-};
-$('#sc-load').onclick = async () => {
-  $('#sc-load').disabled = true; log('Đang đọc lịch…');
+$('#op-open').onclick = async () => {
+  const grade = $('#op-grade').value;
+  $('#op-open').disabled = true; log('Đang mở Raid…');
   try {
-    const snap = await db.collection('config').doc('raidSchedule').get();
-    if (!snap.exists) { log('Chưa có lịch trên máy chủ — đang hiện lịch mặc định. Bấm "Lưu lịch" để áp dụng.', 'ok'); return; }
-    const d = snap.data(); sched = { Weekly: d.Weekly || {}, Dates: d.Dates || {}, Pins: d.Pins || {} };
-    renderSched(); log('Đã tải lịch hiện tại.', 'ok');
-  } catch (e) { log('Không đọc được lịch: ' + e.message + '\nGợi ý: email đăng nhập phải nằm trong isAdmin() của firestore.rules và rules đã Publish.', 'err'); }
-  finally { $('#sc-load').disabled = false; }
+    const cur = await opRead();
+    if (cur && cur.Open && !confirm(`Đang có đợt MỞ: ${opText(cur)}.\nMở khối ${grade} sẽ THAY THẾ đợt này. Tiếp tục?`)) { log('Đã hủy.', 'warn'); return; }
+    if (!confirm(`Mở Boss Raid cho khối ${grade}? Học sinh khối ${grade} vào đánh được ngay.`)) { log('Đã hủy.', 'warn'); return; }
+    let ms = Date.now(), Id = opIdFrom(ms);
+    while (cur && Id <= String(cur.Id)) { ms += 60000; Id = opIdFrom(ms); }
+    await db.collection('config').doc('raidOpen').set({ Grade: grade, Id, Open: true, OpenedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const d = { Grade: grade, Id, Open: true }; $('#op-state').textContent = opText(d);
+    $('#rd-grade').value = grade; $('#rd-sid').value = Id;   // điền sẵn cho phần chốt thưởng
+    log('Đã mở Boss Raid: ' + opText(d) + ' (1 đọc + 1 ghi).', 'ok');
+  } catch (e) { log('Không mở được Raid: ' + e.message + '\nGợi ý: email đăng nhập phải nằm trong isAdmin() của firestore.rules và rules đã Publish (có phần match /config).', 'err'); }
+  finally { $('#op-open').disabled = false; }
 };
-$('#sc-save').onclick = async () => {
-  if (!confirm('Lưu lịch Boss Raid? Game sẽ dùng lịch này ngay (học sinh có thể mất tối đa 5 phút để thấy thay đổi).')) return;
-  const today = vnToday(), Weekly = {}, Dates = {}, Pins = {}, dropped = [];
-  SC_DAYS.forEach(([k]) => { Weekly[String(k)] = (sched.Weekly[k] || []).filter(g => SC_GRADES.includes(g)); });
-  Object.keys(sched.Dates).forEach(k => { if (k < today) dropped.push(k); else Dates[k] = sched.Dates[k].filter(g => SC_GRADES.includes(g)); });
-  Object.keys(sched.Pins).forEach(k => { if (k >= today) { const o = {}; [1, 2].forEach(n => { if (sched.Pins[k][n]) o[n] = String(sched.Pins[k][n]); }); if (Object.keys(o).length) Pins[k] = o; } });
-  $('#sc-save').disabled = true; log('Đang lưu lịch…');
+$('#op-close').onclick = async () => {
+  $('#op-close').disabled = true; log('Đang đóng Raid…');
   try {
-    await db.collection('config').doc('raidSchedule').set({ Weekly, Dates, Pins, UpdatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-    sched = { Weekly, Dates, Pins }; renderSched();
-    log('Đã lưu lịch Boss Raid (1 lượt ghi).' + (dropped.length ? ` Đã xóa ${dropped.length} ngày riêng đã qua.` : ''), 'ok');
-  } catch (e) { log('Không lưu được lịch: ' + e.message + '\nGợi ý: email đăng nhập phải nằm trong isAdmin() của firestore.rules và rules đã Publish (có phần match /config).', 'err'); }
-  finally { $('#sc-save').disabled = false; }
+    const cur = await opRead();
+    if (!cur || !cur.Open) { $('#op-state').textContent = opText(cur); log('Hiện không có đợt nào đang mở.', 'warn'); return; }
+    if (!confirm(`Đóng ${opText(cur)}? Người chưa vào sẽ không vào được; người đang đánh vẫn đánh nốt.`)) { log('Đã hủy.', 'warn'); return; }
+    await db.collection('config').doc('raidOpen').set({ Grade: cur.Grade, Id: cur.Id, Open: false, OpenedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const d = { ...cur, Open: false }; $('#op-state').textContent = opText(d);
+    log('Đã đóng Raid: ' + opText(d), 'ok');
+  } catch (e) { log('Không đóng được Raid: ' + e.message, 'err'); }
+  finally { $('#op-close').disabled = false; }
 };
 
 // ================= CHỐT THƯỞNG BOSS RAID =================
@@ -534,9 +474,25 @@ let rdPlan = null;
     table.append(tr);
   });
   $('#rd-grid').append(table);
-  const d = new Date(Date.now() + 7 * 3600 * 1000);
-  $('#rd-date').value = d.toISOString().slice(0, 10);   // hôm nay theo giờ VN
 })();
+// Tải 10 đợt Raid gần nhất (1 truy vấn ≤ 10 lượt đọc) để chọn thay vì gõ mã đợt.
+$('#rd-load').onclick = async () => {
+  $('#rd-load').disabled = true; log('Đang tải các đợt Raid gần đây…');
+  try {
+    const snap = await db.collection('raids').orderBy('CreatedAt', 'desc').limit(10).get(), sel = $('#rd-recent');
+    sel.replaceChildren(new Option(snap.size ? 'Chọn một đợt…' : '(chưa có đợt nào)', ''));
+    snap.docs.forEach(d => {
+      const [g, sid] = d.id.split('_'), b = d.data(), done = (b.Damage || 0) >= (b.MaxHP || 1);
+      sel.append(new Option(`Khối ${g} · ${sid.slice(6, 8)}/${sid.slice(4, 6)} ${sid.slice(8, 10)}:${sid.slice(10, 12)} · ${b.Players || 0} người · ${done ? 'đã hạ' : 'chưa hạ'}`, `${g}_${sid}`));
+    });
+    log(`Đã tải ${snap.size} đợt gần đây.`, 'ok');
+  } catch (e) { log('Không tải được danh sách đợt: ' + e.message, 'err'); }
+  finally { $('#rd-load').disabled = false; }
+};
+$('#rd-recent').onchange = () => {
+  const v = $('#rd-recent').value; if (!v) return;
+  const [g, sid] = v.split('_'); $('#rd-grade').value = g; $('#rd-sid').value = sid;
+};
 const rdReward = tier => ({
   gold: Math.max(0, Math.min(5000, parseInt($(`#rd-${tier}-gold`).value, 10) || 0)),
   crystals: Math.max(0, Math.min(50, parseInt($(`#rd-${tier}-crystals`).value, 10) || 0)),
@@ -546,18 +502,18 @@ const scaleReward = (r, ok) => ok ? r : { gold: Math.floor(r.gold * 0.5), crysta
 const rdText = r => [r.gold ? `${r.gold} Gold` : '', r.crystals ? `${r.crystals} Crystal` : '', r.item].filter(Boolean).join(' + ') || '(không có)';
 
 $('#rd-preview').onclick = async () => {
-  const grade = $('#rd-grade').value, slot = $('#rd-slot').value, day = $('#rd-date').value.replace(/-/g, '');
+  const grade = $('#rd-grade').value, sid = $('#rd-sid').value.trim(), slot = '1', day = sid.slice(0, 8);
   rdPlan = null; $('#rd-commit').disabled = true; $('#rd-out').replaceChildren();
-  if (!/^\d{8}$/.test(day)) return log('Hãy chọn ngày.', 'err');
+  if (!/^\d{12}$/.test(sid)) return log('Mã đợt gồm 12 chữ số (yyyymmddHHMM), vd 202612011930. Dùng "Tải đợt gần đây" để chọn.', 'err');
   for (const t of TIERS) {
     const r = rdReward(t.id);
     if (r.item && !/^[a-z][a-z0-9_]{2,40}$/.test(r.item)) return log(`ID trang bị "${r.item}" không hợp lệ (chữ thường không dấu, số, gạch dưới).`, 'err');
   }
-  const raidId = `${grade}_${day}_${slot}`;   // khớp id Boss trong game: <khối>_<yyyymmdd>_<1|2>
+  const raidId = `${grade}_${sid}_${slot}`;   // khớp id Boss trong game: <khối>_<mã đợt yyyymmddHHMM>_1
   $('#rd-preview').disabled = true; log('Đang đọc trận Raid…');
   try {
     const boss = await db.collection('raids').doc(raidId).get();
-    if (!boss.exists) throw new Error(`Không có trận Raid ${raidId} (hôm đó chưa ai vào).`);
+    if (!boss.exists) throw new Error(`Không có trận Raid ${raidId} (đợt này chưa ai vào).`);
     const b = boss.data();
     const ok = (b.Damage || 0) >= (b.MaxHP || 1);   // Boss bị hạ = đủ thưởng; thất bại = 50% và không có trang bị
     const snap = await db.collection('raids').doc(raidId).collection('players').orderBy('Damage', 'desc').limit(30).get();   // đọc dư để tính cả người đồng hạng ở ranh giới hạng 10
@@ -580,7 +536,7 @@ $('#rd-preview').onclick = async () => {
     const todo = rows.filter(r => !r.exists && (r.reward.gold || r.reward.crystals || r.reward.item));
     rdPlan = { raidId, day: parseInt(day, 10), voucherId, todo, ok, slot };
     $('#rd-commit').disabled = todo.length === 0;
-    log(`Boss ${slot} khối ${grade} ngày ${day} — ${ok ? 'ĐÃ BỊ HẠ (đủ thưởng)' : 'THẤT BẠI (50%, không trang bị)'}: đã chịu ${(b.Damage || 0).toLocaleString('vi-VN')}/${(b.MaxHP || 0).toLocaleString('vi-VN')} sát thương${(b.Damage || 0) >= (b.MaxHP || 1) ? ' (ĐÃ HẠ)' : ' (chưa hạ)'}. ${todo.length} phiếu mới cần tạo.`, rows.length ? 'ok' : 'warn');
+    log(`Boss Raid khối ${grade} đợt ${sid} — ${ok ? 'ĐÃ BỊ HẠ (đủ thưởng)' : 'THẤT BẠI (50%, không trang bị)'}: đã chịu ${(b.Damage || 0).toLocaleString('vi-VN')}/${(b.MaxHP || 0).toLocaleString('vi-VN')} sát thương${(b.Damage || 0) >= (b.MaxHP || 1) ? ' (ĐÃ HẠ)' : ' (chưa hạ)'}. ${todo.length} phiếu mới cần tạo.`, rows.length ? 'ok' : 'warn');
   } catch (e) {
     log('Không đọc được trận Raid: ' + e.message + '\nGợi ý: email đăng nhập phải nằm trong hàm isAdmin() của firestore.rules và rules đã Publish.', 'err');
   } finally { $('#rd-preview').disabled = false; }
@@ -594,7 +550,7 @@ $('#rd-commit').onclick = async () => {
     const batch = db.batch();
     rdPlan.todo.forEach(r => {
       const data = {
-        Title: `Hạng ${r.rank} Boss ${rdPlan.slot} khối ${rdPlan.raidId.split('_')[0]} (${rdPlan.raidId.split('_')[1].slice(6)}/${rdPlan.raidId.split('_')[1].slice(4, 6)})${rdPlan.ok ? '' : ' - thất bại 50%'}`,
+        Title: `Hạng ${r.rank} Boss Raid khối ${rdPlan.raidId.split('_')[0]} (${rdPlan.raidId.split('_')[1].slice(6, 8)}/${rdPlan.raidId.split('_')[1].slice(4, 6)} ${rdPlan.raidId.split('_')[1].slice(8, 10)}:${rdPlan.raidId.split('_')[1].slice(10, 12)})${rdPlan.ok ? '' : ' - thất bại 50%'}`,
         WeekStart: rdPlan.day, Board: 'raid', Claimed: false, CreatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       if (r.reward.gold) data.Gold = r.reward.gold;

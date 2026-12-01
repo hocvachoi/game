@@ -11,6 +11,8 @@
 //   Burn        Thiêu đốt    mỗi đòn tấn công tích 1 tầng (tối đa 10), mỗi tầng gây thêm x sát thương. Mất hết tầng khi chủ sở hữu bị tấn công bằng ĐÒN GỐC (người chơi: quái đánh trúng, kể cả bị Thánh thuẫn chặn;
 //                quái: người chơi trả lời đúng) hoặc khi kẻ địch bị hạ. Sát thương cộng thêm (Gai góc, Trừng phạt, Thiêu đốt, chiêu cuối Boss) KHÔNG làm mất tầng. Hai bên cùng có Burn thì bộ đếm riêng, không chồng lên nhau.
 //   Pierce      Xuyên giáp   bỏ qua x% DEF của kẻ địch (tối đa 100%) trước khi tính ATK × 400 / (400 + DEF)
+//   Holy_Light  Thánh quang  (CHỈ phẩm chất Thần thánh) effect {type,stat,value}: tăng value cho chỉ số stat MỖI CẤP người chơi (cộng trong Player.statsOf)
+//   Holy_Aura   Hào quang    (mốc 2 món bộ "holy") hào quang vàng + vòng sáng quanh nhân vật, kể cả đối thủ Ranked/PvP — chỉ hình ảnh (Stage.applyAuras)
 // HIỆU ỨNG BỘ ĐỒ: assets/items/sets.json (CONFIG.SETS). Trang bị cùng bộ (trường "set" trong equipments.json, mặc định là phần trước dấu _ đầu tiên của id: warlord_sword → warlord);
 //   đủ 2 / 4 món thì nhận hiệu ứng của mốc đó (cộng dồn các mốc đã đạt, và cộng dồn với hiệu ứng riêng từng món). Trang bị và mốc bộ đều có thể có nhiều hiệu ứng (mảng effect).
 // CÔNG THỨC SÁT THƯƠNG ĐÒN GỐC (mọi chế độ): dmg = ATK × 400 / (400 + DEF) × bonus, làm tròn, tối thiểu 1 (trừ khi bị Thánh thuẫn/giảm 100%).
@@ -28,9 +30,11 @@ const Effects = {
   // Chuẩn hóa trường effect: {type,value} | [{type,value}, ...] | rỗng → mảng.
   list(effect) { return (Array.isArray(effect) ? effect : effect ? [effect] : []).filter(e => e && e.type); },
   // Mọi hiệu ứng người chơi đang có: từng trang bị đang mặc + hiệu ứng bộ đồ (CONFIG.SETS, mốc 2/4 món…).
-  equipEffects() {
+  equipEffects() { return this.effectsOf(Player.data && Player.data.equip); },
+  // Như equipEffects nhưng cho BẤT KỲ bộ trang bị nào (người chơi hiện tại hoặc bản chụp đối thủ Ranked/PvP).
+  effectsOf(equip) {
     const out = [], counts = {};
-    Object.values((Player.data && Player.data.equip) || {}).forEach(id => {
+    Object.values(equip || {}).forEach(id => {
       const it = id && Player.item(id);
       if (!it) return;
       out.push(...this.list(it.effect));
@@ -42,6 +46,19 @@ const Effects = {
     });
     return out;
   },
+  // V6.5 THÁNH QUANG (phẩm chất Thần thánh): effect {type:"holylight", stat:"ATK", value:y} = +y × cấp cho chỉ số stat (HP/ATK/DEF/CRIT; mặc định ATK).
+  // Nhiều món/nhiều hiệu ứng thì cộng dồn. Trả về { HP?, ATK?, DEF?, CRIT? } — được cộng trong Player.statsOf (mọi chế độ, cả bản chụp đối thủ).
+  holyBonus(equip, level) {
+    const out = {}, lv = Math.max(1, Number(level) || 1);
+    this.effectsOf(equip).forEach(e => {
+      if (this.key(e.type) !== 'holylight') return;
+      const v = Number(e.value), st = String(e.stat || 'ATK').toUpperCase();
+      if (Number.isFinite(v) && ['HP', 'ATK', 'DEF', 'CRIT'].includes(st)) out[st] = (out[st] || 0) + v * lv;
+    });
+    return out;
+  },
+  // Hào quang vàng (mốc 2 món bộ Thánh quang: hiệu ứng holyaura trong sets.json) — chỉ hình ảnh.
+  hasAura(equip) { return this.effectsOf(equip).some(e => this.key(e.type) === 'holyaura'); },
   // Tổng value của một hiệu ứng (trang bị + bộ đồ).
   total(name) {
     const want = this.key(name);

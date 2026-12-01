@@ -83,7 +83,7 @@ const Inventory = {
   oneEffect(e) {
     if (!e || !e.type) return '';
     const key = Effects.key(e.type), def = CONFIG.EFFECTS[key];
-    if (def && Number.isFinite(Number(e.value))) return `${def.name}: ${def.text(e.value)}`;
+    if (def && Number.isFinite(Number(e.value))) return `${def.name}: ${def.text(e.value, e)}`;
     return `${CONFIG.EFFECT_NAMES[key] || e.type}${Number.isFinite(Number(e.value)) ? ` ${e.value}%` : ''}`;
   },
   // Hiệu ứng riêng của món (một hoặc nhiều).
@@ -271,6 +271,7 @@ const Inventory = {
     const CROP = CONFIG.PORTRAIT_CROP_RIGHT, srcW = Math.max(1, sheet.frameW - CROP), srcH = sheet.cropH || sheet.frameH;
     cv.width = srcW; cv.height = srcH;
     const draw = () => {
+      cv.classList.toggle('holy-aura', Effects.hasAura(Player.data && Player.data.equip));   // V6.5: đủ 2 món bộ Thánh quang → hào quang vàng
       const g = cv.getContext('2d');
       g.clearRect(0, 0, cv.width, cv.height);
       if (!img.complete || !img.naturalWidth) return;
