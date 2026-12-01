@@ -297,7 +297,7 @@ select.bad,.slot.bad{border-color:var(--bad);background-color:rgba(147,42,42,.55
 /* thanh trạng thái ải: chỉ hiện khi bấm một nút ải/hầm ngục */
 .stage-bar{position:absolute;z-index:5;left:50%;bottom:2.2%;transform:translateX(-50%);width:min(94%,820px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px;background:rgba(16,27,45,.88);border:3px solid #D8B65D;box-shadow:inset 0 0 0 2px #343e34,0 4px 0 rgba(0,0,0,.55)}
 .stage-bar[hidden]{display:none}
-.stage-bar-head{display:flex;align-items:center;gap:10px}
+.stage-bar-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .stage-bar h2{margin:0;color:#F5D68C;font:30px/1 var(--pixel)}
 .stage-status{padding:0 8px;border:2px solid currentColor;font:20px/1.3 var(--pixel);white-space:nowrap}
 .stage-status--unlocked{color:#9be58f}.stage-status--completed{color:#F5D68C}.stage-status--locked{color:#c9ccc4}
@@ -1005,3 +1005,10 @@ select.reveal,.slot.reveal{outline:3px solid #ffd23f;outline-offset:-1px}
 /* [v6.1] Ranked: nút Thách đấu ở cuối mỗi dòng top 10 (cột thứ 5). */
 #ranked-top .rank-row{grid-template-columns:40px 1fr auto auto auto}
 #ranked-top .rank-challenge{padding:2px 10px;font-size:14px;min-height:0;margin:0}
+/* [v6.1] Thanh ải: các phần trong .stage-bar-head xếp dọc (tên ải trên, trạng thái dưới); hàng trang bị có thể rớt (.stage-drops) — ảnh trang bị + % mỗi quái. */
+.stage-drops{flex:1 1 100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.stage-drops-label{color:#F5D68C}
+.stage-drop{display:inline-flex;flex-direction:column;align-items:center;gap:0}
+.stage-drops .item-icon{width:44px;height:44px}
+.stage-drop-pct{font:14px/1 var(--pixel);color:#e3e8cd}
+@media (max-height:520px){.stage-drops .item-icon{width:32px;height:32px}.stage-drop-pct{font-size:12px}}

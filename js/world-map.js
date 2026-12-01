@@ -80,16 +80,17 @@ const WorldMap = {
     if (!stage) { bar.replaceChildren(); return; }
 
     const state = this.state(stage), progress = Player.data.progress[stage.id];
-    const monsterText = stage.kind === 'dungeon'
-      ? `Quái vật: ${StageMonster.poolFor(this.world, stage).map(m => m.name).join(', ')}`
-      : `Quái vật: ${StageMonster.forStage(this.world, stage).name}`;
-    const lines = [this.element('span', 'stage-monster', monsterText)];
+    // Hầm ngục: KHÔNG hiện dòng quái vật (nhiều loại, đổi theo tầng); Ải thường vẫn hiện quái của ải.
+    const lines = [];
+    if (stage.kind !== 'dungeon') lines.push(this.element('span', 'stage-monster', `Quái vật: ${StageMonster.forStage(this.world, stage).name}`));
     if (stage.kind === 'stage' && CONFIG.GAME.STAGE_LEVEL_STEP > 0) lines.push(this.element('span', 'stage-level', `Yêu cầu cấp: ${this.levelReq(stage)}`));
     if (progress) {
       lines.push(this.element('span', 'stage-best', stage.kind === 'dungeon'
         ? `Tầng cao nhất: ${progress.best} · vào lại từ tầng ${CONFIG.dungeonStartFloor(progress.best)} · đã chơi ${progress.tries} lần`
         : `Tốt nhất: ${progress.best}% · đã chơi ${progress.tries} lần`));
     }
+    const drops = this.dropList(stage);
+    if (drops) lines.push(drops);
     if (!this.hasQuestions(stage)) lines.push(this.element('span', 'stage-note', 'Ải đang chờ được bổ sung file câu hỏi.'));
     if (state === 'locked') lines.push(this.element('span', 'stage-locked-note', this.lockReason(stage)));
 
@@ -111,6 +112,24 @@ const WorldMap = {
     close.onclick = () => this.select(null);
     actions.append(close);
     bar.replaceChildren(head, body, actions);
+  },
+
+  // Trang bị CÓ THỂ RỚT ở ải/hầm ngục (từ reward.drops trong world.json): ảnh trang bị (assets/items) + tỉ lệ mỗi quái; di chuột/bấm giữ để xem chi tiết.
+  // Hầm ngục: tỉ lệ hiển thị là tỉ lệ CƠ BẢN (thực tế nhân hệ số theo tầng). Chỉ liệt kê trang bị tồn tại trong equipments.json; không hiện Vàng/Crystal.
+  dropList(stage) {
+    const items = Drops.entries(stage.reward).filter(d => !Drops.CURRENCY.includes(d.itemId) && Player.item(d.itemId))
+      .sort((a, b) => (Number(b.chance) || 0) - (Number(a.chance) || 0));
+    if (!items.length) return null;
+    const row = this.element('div', 'stage-drops');
+    row.append(this.element('span', 'stage-drops-label', 'Có thể rớt:'));
+    items.forEach(d => {
+      const it = Player.item(d.itemId), pct = Math.round((Number(d.chance) || 0) * 1000) / 10, cell = this.element('span', 'stage-drop');
+      const icon = Inventory.icon(it);
+      Tip.attach(icon, it, `Tỉ lệ rớt: ${pct}%/quái${stage.kind === 'dungeon' ? ' (tỉ lệ cơ bản, tăng theo tầng)' : ''}`);
+      cell.append(icon, this.element('span', 'stage-drop-pct', `${pct}%`));
+      row.append(cell);
+    });
+    return row;
   },
 
   lockReason(stage) {
