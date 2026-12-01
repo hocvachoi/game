@@ -926,7 +926,7 @@ select.reveal,.slot.reveal{outline:3px solid #ffd23f;outline-offset:-1px}
 .roll-tile .item-icon{flex:0 0 auto;box-sizing:border-box;width:calc(var(--tile) - 28px);height:calc(var(--tile) - 28px);min-width:0;max-width:none;overflow:hidden}
 .roll-tile .item-icon img{width:100%;height:100%;object-fit:contain}
 .roll-coin img{width:70%;height:70%;object-fit:contain;image-rendering:pixelated}
-.roll-txt{flex:0 0 auto;height:2.1em;max-width:100%;padding:0 2px;font:700 14px/1.05 "VT323",var(--pixel),sans-serif;color:var(--c-gold-lt);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.roll-txt{flex:0 0 auto;height:2.1em;max-width:100%;padding:0 2px;font:700 14px/1.05 "VT323",var(--pixel),sans-serif;color:var(--c-gold-lt);text-align:center;display:-webkit-box;line-clamp:2;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .roll-tile.is-win{background:rgba(245,214,140,.22);box-shadow:0 0 0 3px #ffd23f,0 0 18px 6px rgba(255,210,63,.8)}
 .roll-line{position:absolute;left:50%;top:0;bottom:0;z-index:3;width:3px;margin-left:-1.5px;background:linear-gradient(transparent,#ffd23f 20%,#ffd23f 80%,transparent);opacity:.85;pointer-events:none}
 .roll-arrow{position:absolute;left:50%;z-index:4;margin-left:-11px;border-left:11px solid transparent;border-right:11px solid transparent;pointer-events:none;filter:drop-shadow(0 2px 0 var(--c-void))}
