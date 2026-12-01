@@ -16,15 +16,15 @@
   ],
   "dungeon_monsters": [ ["giant_slime","goblin","sky_soldier","dark_adam","dark_warlord","eclipse_god","mummy","valkyrie","killer_bat","devil_bird","bog_witch","centaur","bandits","undead_knight","statue","rebel_knight","ash_skeleton","mummy","valkyrie","mad_jester","dragon_emperor","thunder_god","old_god","demon_king"], ["dark_warlord","eclipse_god","bog_witch","centaur","bandits","undead_knight","statue","rebel_knight","ash_skeleton","mummy","valkyrie","mad_jester","dragon_emperor","thunder_god","old_god","demon_king"] ],
   "stage_rewards": [
-    { "EXP": 150, "GOLD": 25, "drops": [{ "itemId": "iron_sword", "chance": 0.1 },{ "itemId": "magic_wand", "chance": 0.1 },{ "itemId": "wooden_bow", "chance": 0.1 }] },
+    { "EXP": 150, "GOLD": 25, "drops": [{ "itemId": "iron_sword", "chance": 0.05 },{ "itemId": "magic_wand", "chance": 0.05 },{ "itemId": "wooden_bow", "chance": 0.05 }] },
     { "EXP": 300, "GOLD": 50, "drops": [{ "itemId": "iron_armor", "chance": 0.05 }] },
     { "EXP": 500, "GOLD": 80, "drops": [{ "itemId": "magic_staff", "chance": 0.04 }] },
     { "EXP": 1000, "GOLD": 120, "drops": [{ "itemId": "brave_sword", "chance": 0.04 },{ "itemId": "hunter_armor", "chance": 0.04 },{ "itemId": "priest_hood", "chance": 0.04 }] },
     { "EXP": 1400, "GOLD": 150, "drops": [{ "itemId": "brave_armor", "chance":0.03 },{ "itemId": "hunter_arrow", "chance":0.03 },{ "itemId": "priest_book", "chance":0.03 }] },
     { "EXP": 2000, "GOLD": 200, "drops": [{ "itemId": "brave_armor", "chance": 0.06 },{ "itemId": "hunter_arrow", "chance": 0.06 },{ "itemId": "priest_book", "chance": 0.06 }] },
     { "EXP": 2700, "GOLD": 250, "drops": [{ "itemId": "royal_emblem", "chance": 0.02 },{ "itemId": "royal_helmet", "chance": 0.02 },{ "itemId": "royal_cloak", "chance": 0.02 }] },
-    { "EXP": 3500, "GOLD": 350, "drops": [{ "itemId": "warlord_armor", "chance": 0.01 },{ "itemId": "chaos_cloak", "chance": 0.01 },{ "itemId": "hell_armor", "chance": 0.01 }] },
-    { "EXP": 4000, "GOLD": 400, "drops": [{ "itemId": "warlord_helmet", "chance": 0.005 },{ "itemId": "chaos_hood", "chance": 0.005 },{ "itemId": "hell_helmet", "chance": 0.005}] },
+    { "EXP": 3500, "GOLD": 350, "drops": [{ "itemId": "warlord_armor", "chance": 0.005 },{ "itemId": "chaos_cloak", "chance": 0.005 },{ "itemId": "hell_armor", "chance": 0.005 }] },
+    { "EXP": 4000, "GOLD": 400, "drops": [{ "itemId": "warlord_helmet", "chance": 0.005 },{ "itemId": "chaos_crown", "chance": 0.005 },{ "itemId": "hell_helmet", "chance": 0.005}] },
     { "EXP": 5000, "GOLD": 500, "drops": [{ "itemId": "warlord_ring", "chance": 0.01 },{ "itemId": "chaos_staff", "chance": 0.01 },{ "itemId": "hell_banner", "chance": 0.01 }] }
   ],
   "dungeon_rewards": [

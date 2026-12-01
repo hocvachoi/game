@@ -20,9 +20,9 @@
     { "EXP": 700, "GOLD": 130, "drops": [{ "itemId": "brave_sword", "chance": 0.04 },{ "itemId": "hunter_armor", "chance": 0.04 },{ "itemId": "priest_hood", "chance": 0.04 }] },
     { "EXP": 1400, "GOLD": 150, "drops": [{ "itemId": "brave_armor", "chance":0.03 },{ "itemId": "hunter_arrow", "chance":0.03 },{ "itemId": "priest_book", "chance":0.03 }] },
     { "EXP": 2300, "GOLD": 250, "drops": [{ "itemId": "royal_emblem", "chance": 0.02 },{ "itemId": "royal_helmet", "chance": 0.02 },{ "itemId": "royal_cloak", "chance": 0.02 }] },
-    { "EXP": 3000, "GOLD": 300, "drops": [{ "itemId": "royal_emblem", "chance": 0.05 },{ "itemId": "royal_helmet", "chance": 0.05 },{ "itemId": "royal_cloak", "chance": 0.05 }] },
-    { "EXP": 3800, "GOLD": 400, "drops": [{ "itemId": "warlord_armor", "chance": 0.01 },{ "itemId": "chaos_cloak", "chance": 0.01 },{ "itemId": "hell_armor", "chance": 0.01 }] },
-    { "EXP": 5000, "GOLD": 500, "drops": [{ "itemId": "warlord_ring", "chance": 0.0 },{ "itemId": "chaos_staff", "chance": 0.01 },{ "itemId": "hell_banner", "chance": 0.01 }] }
+    { "EXP": 3000, "GOLD": 300, "drops": [{ "itemId": "royal_emblem", "chance": 0.05 },{ "itemId": "royal_helmet", "chance": 0.05 },{ "itemId": "royal_cloak", "chance": 0.005 }] },
+    { "EXP": 3800, "GOLD": 400, "drops": [{ "itemId": "warlord_armor", "chance": 0.005 },{ "itemId": "chaos_cloak", "chance": 0.005 },{ "itemId": "hell_armor", "chance": 0.05 }] },
+    { "EXP": 5000, "GOLD": 500, "drops": [{ "itemId": "warlord_ring", "chance": 0.01 },{ "itemId": "chaos_staff", "chance": 0.01 },{ "itemId": "hell_banner", "chance": 0.01 }] }
   ],
   "dungeon_rewards": [
     { "EXP": 50, "GOLD": 40, "drops": [{ "itemId": "love_sword", "chance": 0.01 }, { "itemId": "sun_bow", "chance": 0.01 }, { "itemId": "dark_staff", "chance": 0.01 }] },
