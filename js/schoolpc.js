@@ -4,7 +4,8 @@
 // - Máy không có khóa: hiện màn hình chặn phủ kín, vô hiệu hóa giao diện (inert) và đặt window.SCHOOL_PC_BLOCKED = true để main.js KHÔNG đăng ký đăng nhập/vào game.
 // Rào cản mức cơ bản: học sinh rành kỹ thuật vẫn có thể tự ghi localStorage hoặc dùng lại đường link có mã.
 (function () {
-  const C = window.CONFIG && CONFIG.SCHOOL_PC;
+  // config.js khai báo `const CONFIG` nên KHÔNG có window.CONFIG; đọc trực tiếp biến toàn cục (typeof để không lỗi nếu thiếu config.js)
+  const C = typeof CONFIG !== 'undefined' && CONFIG.SCHOOL_PC;
   if (!C || !C.ENABLED) return;
   const url = new URL(location.href), set = url.searchParams.get(C.PARAM), clear = url.searchParams.get(C.CLEAR_PARAM);
   let notice = '';
