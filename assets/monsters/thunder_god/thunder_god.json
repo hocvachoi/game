@@ -1,6 +1,6 @@
 {
   "name": "Thầm sấm sét",
-  "attackStyle": "melee",
+  "attackStyle": "ranged",
   "Type": "Legendary",
   "Class":"Warrior",
   "effects":{
