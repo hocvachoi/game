@@ -5,8 +5,7 @@
     "step": 100
   },
   "boards": [
-    {
-      "name": "Vòng quay chiến thần",
+    {"name": "Vòng quay chiến thần",
       "slots": [
         {
           "type": "gold",
@@ -60,8 +59,7 @@
         }
       ]
     },
-    {
-      "name": "Vòng quay hỗn mang",
+    {"name": "Vòng quay hỗn mang",
       "slots": [
         {
           "type": "gold",
@@ -115,8 +113,7 @@
         }
       ]
     },
-    {
-      "name": "Vòng quay luyện ngục",
+    {"name": "Vòng quay luyện ngục",
       "slots": [
                {
           "type": "gold",
