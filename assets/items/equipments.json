@@ -1,6 +1,6 @@
 {
   "holy_sword": {
-    "name": "Thánh quang.Kiếm Thánh",
+    "name": "Thánh quang- Kiếm Thánh",
     "slot": "weapon",
     "class": [
       "warrior"
@@ -29,7 +29,7 @@
     }
   },
   "holy_mace": {
-    "name": "Thánh quang.Thiên Chuỳ",
+    "name": "Thánh quang- Thiên Chuỳ",
     "slot": "weapon",
     "class": [
       "warrior"
@@ -58,7 +58,7 @@
     }
   },
   "holy_bow": {
-    "name": "Thánh quang.Cung Thánh",
+    "name": "Thánh quang- Cung Thánh",
     "slot": "weapon",
     "class": [
       "archer"
@@ -87,7 +87,7 @@
     }
   },
   "holy_crossbow": {
-    "name": "Thánh quang.Liên nỏ",
+    "name": "Thánh quang- Liên nỏ",
     "slot": "weapon",
     "class": [
       "archer"
@@ -116,7 +116,7 @@
     }
   },
   "holy_staff": {
-    "name": "Thánh quang.Trượng Thánh",
+    "name": "Thánh quang- Trượng Thánh",
     "slot": "weapon",
     "class": [
       "mage"
@@ -145,7 +145,7 @@
     }
   },
   "holy_spiritsword": {
-    "name": "Thánh quang.Linh kiếm",
+    "name": "Thánh quang- Linh kiếm",
     "slot": "weapon",
     "class": [
       "mage"
@@ -174,7 +174,7 @@
     }
   },
   "holy_armor": {
-    "name": "Thánh quang.Giáp Thánh",
+    "name": "Thánh quang- Giáp Thánh",
     "slot": "armor",
     "class": [
       "warrior",
@@ -205,7 +205,7 @@
     }
   },
   "holy_emperialarmor": {
-    "name": "Thánh quang.Hoàng bào",
+    "name": "Thánh quang- Hoàng bào",
     "slot": "armor",
     "class": [
       "warrior",
@@ -236,7 +236,7 @@
     }
   },
   "holy_helmet": {
-    "name": "Thánh quang.Mũ Thánh",
+    "name": "Thánh quang- Mũ Thánh",
     "slot": "helmet",
     "class": [
       "warrior",
@@ -267,7 +267,7 @@
     }
   },
   "holy_crown": {
-    "name": "Thánh quang. Vương miện",
+    "name": "Thánh quang- Vương miện",
     "slot": "helmet",
     "class": [
       "warrior",
@@ -298,7 +298,7 @@
     }
   },
   "holy_shield": {
-    "name": "Khiên Thánh",
+    "name": "Thánh quang- Khiên Thánh",
     "slot": "accessory",
     "class": [
       "warrior",
@@ -328,7 +328,7 @@
     }
   },
   "holy_seal": {
-    "name": "Ấn Thánh",
+    "name": "Thánh quang- Ấn Thánh",
     "slot": "accessory",
     "class": [
       "warrior",
