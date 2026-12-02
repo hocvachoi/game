@@ -382,7 +382,7 @@ const Adventure = {
     view.append(el('span', 'reward-note', `(${Math.round((r.factor || 0) * 100)}% thưởng)`));
     if (r.dropGold || r.dropCrystals) view.append(el('span', 'reward-note', `Rớt từ quái: ${[r.dropGold ? `+${r.dropGold} Gold` : '', r.dropCrystals ? `+${r.dropCrystals} Crystal` : ''].filter(Boolean).join(' · ')} (đã tính trong tổng)`));
     if (r.levelUp) view.append(el('span', 'reward-levelup', `LÊN CẤP ${Player.data.level}!`));
-    if (r.rankSkipped) view.append(el('span', 'reward-note', 'Chưa cập nhật bảng xếp hạng — hãy kiểm tra đồng hồ thiết bị.'));
+    if (r.rankSkipped) view.append(el('span', 'reward-note', 'Chưa cập nhật được bảng xếp hạng lượt này (tiến trình đã lưu). Điểm sẽ tự cập nhật ở lượt chơi kế tiếp; nếu vẫn lệch hãy báo giáo viên.'));
     return view;
   },
   stopTimer() { clearInterval(this.timer); this.timer = null; },

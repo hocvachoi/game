@@ -20,6 +20,7 @@
 // lần mở bảng KẾ TIẾP tải mới đúng 1 lần (≤ 10 lượt đọc). Giới hạn 5 phút chỉ ở trình duyệt (Rules không giới hạn được số lần đọc).
 const Rank = {
   WEEK_MS: 7 * 24 * 3600 * 1000,
+  OWN_TTL_MS: 24 * 3600 * 1000,   // tuổi tối đa của bản sao điểm của mình ở máy
   MONDAY_UTC_MS: 4 * 24 * 3600 * 1000,   // 1970-01-05 00:00 UTC là thứ Hai đầu tiên sau epoch. [RULES] weekStart()
   TABS: [
     { id: 'stage', label: 'Ải đã vượt', field: 'WeekClears', unit: 'ải' },
@@ -45,7 +46,10 @@ const Rank = {
       const key = `Dung${p.index}Week`;
       if (p.kills > e[key]) { e[key] = p.kills; changed = true; }
       const fkey = `Dung${p.index}Floor`;
-      if (p.floor > fl[fkey]) { fl[fkey] = p.floor; changed = true; }
+      // Tầng cao nhất = max(tầng đạt trong lượt, kỷ lục trong hồ sơ Firestore). Hồ sơ là nguồn đúng: nếu bản ghi xếp hạng bị lệch/chậm
+      // (ghi bị từ chối, chơi nhiều máy...) thì lượt chơi kế tiếp tự kéo bảng xếp hạng lên bằng kỷ lục thật. Rules: mỗi lần ghi tăng tối đa 300 tầng.
+      const target = Math.min(Math.max(p.floor || 0, p.bestFloor || 0), fl[fkey] + 300);
+      if (target > fl[fkey]) { fl[fkey] = target; changed = true; }
     }
     if (!changed) return null;
     // Điểm TUẦN TRƯỚC được chép sang Prev* khi sang tuần mới (để trang admin vẫn chốt thưởng được); cùng tuần thì giữ nguyên Prev* cũ.
@@ -58,12 +62,13 @@ const Rank = {
     return { Nickname: p.nick, Room: p.room, LV: p.lv, WeekStart: ws, ...e, ...fl, ...carry, UpdatedAt: firebase.firestore.FieldValue.serverTimestamp() };
   },
   // ----- Bản sao điểm của mình (localStorage) -----
-  ownKey() { return `rank.own.v2.${Player.u.cls}.${Player.uid}`; },
+  ownKey() { return `rank.own.v3.${Player.u.cls}.${Player.uid}`; },
   // ĐỌC: 0 nếu đã có bản sao (bộ nhớ hoặc localStorage); 1 lượt đọc khi chưa có hoặc forceRead (bản sao nghi bị lệch, vd chơi trên máy khác).
   async ownEntry(forceRead) {
     if (!forceRead) {
       if (this.own) return this.own;
-      try { const c = JSON.parse(localStorage.getItem(this.ownKey())); if (c && c.v === 2) return (this.own = c); } catch (e) { /* đọc lại bên dưới */ }
+      // Bản sao quá OWN_TTL_MS (24 giờ) bị bỏ để đọc lại 1 lượt từ Firestore: tự sửa khi học sinh từng chơi trên máy khác (≤ 1 đọc/học sinh/ngày).
+      try { const c = JSON.parse(localStorage.getItem(this.ownKey())); if (c && c.v === 3 && Date.now() - (c.at || 0) < this.OWN_TTL_MS && Date.now() >= (c.at || 0)) return (this.own = c); } catch (e) { /* đọc lại bên dưới */ }
     }
     const snap = await this.collection().doc(Player.uid).get();   // 1 lượt đọc
     return this.setOwn(snap.exists ? snap.data() : null);
@@ -71,7 +76,7 @@ const Rank = {
   setOwn(doc) {   // doc = dữ liệu bản ghi (bỏ UpdatedAt) hoặc null = chưa có bản ghi
     let keep = null;
     if (doc) { keep = {}; ['Nickname', 'Room', 'LV', 'WeekStart', 'WeekClears', 'Dung1Week', 'Dung2Week', 'Dung1Floor', 'Dung2Floor', 'PrevWeekStart', 'PrevWeekClears', 'PrevDung1', 'PrevDung2'].forEach(k => { if (k in doc) keep[k] = doc[k]; }); }
-    this.own = { v: 2, doc: keep };
+    this.own = { v: 3, at: Date.now(), doc: keep };
     try { localStorage.setItem(this.ownKey(), JSON.stringify(this.own)); } catch (e) { /* bỏ qua */ }
     return this.own;
   },
@@ -80,6 +85,17 @@ const Rank = {
     const d = this.own && this.own.doc, wk = d && d.WeekStart === ws;
     return { WeekClears: wk ? d.WeekClears || 0 : 0, Dung1Week: wk ? d.Dung1Week || 0 : 0, Dung2Week: wk ? d.Dung2Week || 0 : 0,
       Dung1Floor: (d && d.Dung1Floor) || 0, Dung2Floor: (d && d.Dung2Floor) || 0 };   // tầng hầm ngục không phụ thuộc tuần
+  },
+  // Kỷ lục tầng hầm ngục trong HỒ SƠ (Player.data.progress, đã tải lúc đăng nhập → 0 lượt đọc) của hầm ngục số `index`.
+  profileFloor(index) {
+    const prog = (Player.data && Player.data.progress) || {}, key = Object.keys(prog).find(k => new RegExp(`-dungeon-${index}$`).test(k));
+    return key ? (prog[key] && prog[key].best) || 0 : 0;
+  },
+  tabIndex(tab) { const m = /^dungeon(\d)$/.exec(tab.id); return m ? Number(m[1]) : 0; },
+  // Điểm của mình để hiển thị: bản sao ở máy; riêng tab hầm ngục lấy thêm kỷ lục trong hồ sơ nếu cao hơn.
+  mineScore(tab, ws) {
+    const own = this.scoresFor(ws)[tab.field], i = this.tabIndex(tab);
+    return i ? Math.max(own, this.profileFloor(i)) : own;
   },
   // Gọi sau khi ghi xếp hạng thành công (Player.runSave). KHÔNG đọc/ghi Firestore.
   // Kiểm tra top 10 ở trình duyệt (bảng LỚP của mình): so điểm mới với người thứ 10 trong cache; chưa lọt top 10 → giữ nguyên cache;
@@ -118,7 +134,9 @@ const Rank = {
     if (this.scope === 'room') base = base.where('Room', '==', Player.data.room);   // bảng theo lớp
     const snap = await base.orderBy(tab.field, 'desc').limit(CONFIG.RANK.TOP).get();
     const rows = snap.docs.map(d => ({ id: d.id, Nickname: d.data().Nickname, LV: d.data().LV, score: d.data()[tab.field] || 0 })).filter(r => r.score > 0);
-    await this.ownEntry();
+    const mineDoc = snap.docs.find(d => d.id === Player.uid);
+    if (mineDoc) this.setOwn(mineDoc.data());   // bản ghi của mình nằm trong top 10 → làm mới bản sao ở máy từ dữ liệu thật (0 lượt đọc thêm)
+    else await this.ownEntry();
     // Chỉ TOP 10 được xếp hạng; ngoài top 10 không đếm hạng (tiết kiệm lượt đọc).
     const inTop = rows.findIndex(r => r.id === Player.uid);
     return { at: Date.now(), ws, rows, rank: inTop >= 0 ? inTop + 1 : null, mine: this.scoresFor(ws)[tab.field] };
@@ -187,7 +205,7 @@ const Rank = {
   },
   rows(tab, data) {
     const medals = ['🥇', '🥈', '🥉'], out = [];
-    const mineNow = this.scoresFor(data.ws)[tab.field];   // điểm của mình luôn mới nhất (từ bản sao ở máy, không đọc Firestore)
+    const mineNow = Math.max(this.mineScore(tab, data.ws), (data.rows.find(r => r.id === Player.uid) || {}).score || 0);   // điểm của mình luôn mới nhất (bản sao ở máy + hồ sơ + bảng vừa tải, không đọc thêm)
     if (!data.rows.length) out.push(el('p', 'rank-empty', tab.weekly === false ? 'Chưa có ai trên bảng này. Hãy là người đầu tiên!' : 'Tuần này chưa có ai trên bảng này. Hãy là người đầu tiên!'));
     data.rows.forEach((r, i) => {
       const me = r.id === Player.uid, row = el('div', 'rank-row' + (me ? ' is-me' : '') + (i < 3 ? ' is-top' : ''));

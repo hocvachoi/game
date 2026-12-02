@@ -279,6 +279,7 @@ const Player = {
       try { await Rank.ownEntry(true); return await this.runSave(level, o, true, false); } catch (e2) { if (!e2.denied) throw e2; }
       const out = await this.runSave(level, o, false, false);
       out.rankSkipped = true;
+      console.warn('Xếp hạng: Rules từ chối ghi bản ghi xếp hạng (đã lưu thưởng/tiến trình). Kiểm tra firestore.rules đã Publish bản mới nhất.');
       return out;
     }
   },
@@ -305,8 +306,8 @@ const Player = {
     crystals = Math.min(G.DUNGEON.MAX_CRYSTALS_PER_RUN, crystals + dropCrystals);
     // Chỉ GHI bản ghi xếp hạng khi lượt này có thể đổi điểm tuần (thắng ải, hoặc hầm ngục hạ ≥ 1 quái). KHÔNG đọc lại bản ghi của mình:
     // lấy từ bản sao ở máy (Rank.ownEntry: 0 lượt đọc nếu đã có, 1 lượt đọc lần đầu). Kiểm tra top 10 làm ở Rank.afterRun, không tốn đọc/ghi.
-    const needRank = withRank && Boolean(this.data.room) && (dungeon ? o.kills > 0 : Boolean(o.passed));
-    const rankPrev = needRank ? (await Rank.ownEntry()).doc : null;
+    let needRank = withRank && Boolean(this.data.room) && (dungeon ? o.kills > 0 : Boolean(o.passed));
+    let rankPrev = needRank ? (await Rank.ownEntry()).doc : null;
     await this.tx(cur => {
       const old = (cur.progress || {})[level.id] || { best: 0, passed: false, tries: 0 };
       const f = factor * (old.passed ? R.repeatFactor : 1);
@@ -354,7 +355,7 @@ const Player = {
       }
       const result = { fields, progress: { id: level.id, entry } };
       if (needRank) {
-        const rank = Rank.entry(rankPrev, { nick: cur.Nickname, room: cur.Room, lv: fields.LV, kind: dungeon ? 'dungeon' : 'stage', index: level.index, kills: o.kills, floor: o.floor || 0, passedNow: !dungeon && o.passed });
+        const rank = Rank.entry(rankPrev, { nick: cur.Nickname, room: cur.Room, lv: fields.LV, kind: dungeon ? 'dungeon' : 'stage', index: level.index, kills: o.kills, floor: o.floor || 0, bestFloor: dungeon ? entry.best : 0, passedNow: !dungeon && o.passed });
         if (rank) { result.rank = rank; out.rank = rank; }
       }
       return result;
