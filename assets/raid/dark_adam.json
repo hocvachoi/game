@@ -8,12 +8,12 @@
     "value":30
   },
   "stats": {
-    "HP": 50000,
-    "ATK": 1000,
-    "DEF": 900,
+    "HP": 75000,
+    "ATK": 2000,
+    "DEF": 1300,
     "CRIT": 25
   },
-  "ANSWER_TIMEOUT_SEC": 45, 
+  "ANSWER_TIMEOUT_SEC": 60, 
   "sprites": {
     "idle": {
      "src": "assets/monsters/dark_adam/dark_adam_idle.png",

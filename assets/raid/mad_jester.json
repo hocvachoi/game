@@ -5,9 +5,9 @@
   "attackStyle": "ranged",
   "Type": "Boss",
   "stats": {
-    "HP": 50000,
-    "ATK": 700,
-    "DEF": 500,
+    "HP": 60000,
+    "ATK": 2000,
+    "DEF": 800,
     "CRIT": 15
   },
   "ANSWER_TIMEOUT_SEC": 45,

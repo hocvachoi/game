@@ -1034,3 +1034,24 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 @media (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){#screen-game{--lift:40px}}
 #screen-game #hero,#screen-game .enemy{bottom:calc(8% + var(--lift))}
 @media (max-width:800px){#screen-game #hero,#screen-game .enemy{bottom:calc(6% + var(--lift))}}
+
+/* [V6.7] BÁN NHIỀU + CHỌN SỐ LƯỢNG: ô chọn số lượng trong thẻ bán (.qty-ctl), thanh "Bán nhiều" trên túi đồ (.bulk-bar), thẻ bán nhiều (.bulk-card) */
+.qty-ctl{display:flex;align-items:center;justify-content:center;gap:6px}
+.qty-ctl .btn{box-sizing:border-box;height:38px;min-height:38px;margin:0;padding:0 10px;font-size:20px}
+.qty-ctl .qty-btn{width:38px;padding:0}
+.qty-input{box-sizing:border-box;width:64px;height:38px;text-align:center;font:700 22px "VT323",var(--pixel),sans-serif;color:var(--c-gold-lt);background:var(--c-void);border:2px solid var(--c-bronze);border-radius:6px}
+.bulk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.bulk-bar .btn{min-height:34px;height:34px;padding:0 12px;margin:0}
+.bulk-hint{flex:1 1 120px;font-size:16px;color:#cfe0f5}
+.bulk-card{max-height:92vh}
+.bulk-list{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto}
+.bulk-row{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:8px;padding:4px 6px;background:rgba(8,15,27,.55);border:2px solid var(--c-bronze);border-radius:8px}
+.bulk-row .item-icon{width:48px;height:48px}
+.bulk-names{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.bulk-names b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulk-names small{color:#cfe0f5;font-size:14px}
+.tile.is-bulk-on{outline:3px solid var(--c-gold-lt);outline-offset:-3px}
+.tile.is-bulk-block{opacity:.45;cursor:not-allowed}
+.tile-flag.is-pick{background:var(--c-gold);color:var(--c-void)}
+@media (max-height:480px){.bulk-list{max-height:32vh}.qty-ctl .btn,.qty-input{height:30px;min-height:30px}.qty-ctl .btn{font-size:17px}.bulk-row{grid-template-columns:40px 1fr auto}.bulk-row .item-icon{width:40px;height:40px}}
+@media (max-width:520px){.bulk-row{grid-template-columns:40px 1fr}.bulk-row .qty-ctl{grid-column:1/-1}}

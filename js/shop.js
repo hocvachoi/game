@@ -60,7 +60,8 @@ const Shop = {
 
     // túi đồ bên phải
     const bag = $('#shop-bag'), owned = d.inventory.map(id => Player.item(id)).filter(Boolean);
-    bag.replaceChildren(...(owned.length ? owned.map(it => Inventory.tile(it, { worn: d.equip[it.slot] === it.id, onSell: () => Inventory.sell(it, 'shop-msg', () => this.render()) })) : [el('p', 'bag-empty', 'Túi đồ trống.')]));
+    Inventory.bulkBar(bag, 'shop-msg', () => this.render());
+    bag.replaceChildren(...(owned.length ? owned.map(it => Inventory.tile(it, { worn: d.equip[it.slot] === it.id, ...(Inventory.bulk ? Inventory.bulkOpts(it, () => this.render()) : {}), onSell: () => Inventory.sell(it, 'shop-msg', () => this.render()) })) : [el('p', 'bag-empty', 'Túi đồ trống.')]));
     $('#shop-count').textContent = `${owned.length} loại · ${Object.values(d.stock).reduce((a, b) => a + b, 0)} vật phẩm`;
   }
 };

@@ -227,37 +227,44 @@ service cloud.firestore {
           && n.Crystals <= o.Crystals;
       }
 
-      // Bán cho NPC: bớt đúng 1 bản. Còn ≥ 1 bản: mục "id k" thay bằng "id k-1" ở cuối (sellKeep). Bán bản cuối: gỡ mục và ghi LastSale = id,
-      // món đó không được đang mặc (sellLast). Tiền chỉ tăng trong giới hạn hợp lý (không kiểm tra đúng 50% giá vì client sửa được giá).
+      // Bán cho NPC: bớt m bản (m = LastSaleQty, 1..10) của MỘT loại mỗi lượt ghi (bán nhiều loại = nhiều lượt ghi liên tiếp).
+      // Còn ≥ 1 bản: mục "id k+m" thay bằng "id k" ở cuối (sellKeep). Bán hết loại: gỡ mục "id m" và ghi LastSale = id,
+      // loại đó không được đang mặc (sellLast). Tiền chỉ tăng trong giới hạn hợp lý theo m (không kiểm tra đúng 50% giá vì client sửa được giá).
+      // Client LUÔN ghi LastSaleQty (kể cả = 1) để giá trị cũ còn lại trong hồ sơ không bị hiểu nhầm.
+      function saleQty(n) { return n.get('LastSaleQty', 1); }
       function sellKeep(n, o) {
         let last = n.Enventory[n.Enventory.size() - 1];
         let id = pid(last);
         let k = pq(last);
-        let prev = id + ' ' + string(k + 1);
+        let m = saleQty(n);
+        let prev = id + ' ' + string(k + m);
         return n.Enventory.size() == o.Enventory.size()
-          && validItemId(id) && k >= 1 && k <= 9
+          && validItemId(id) && k >= 1 && m >= 1 && k + m <= 10
           && last == id + ' ' + string(k)
           && o.Enventory.hasAny([prev])
           && n.Enventory == o.Enventory.removeAll([prev]).concat([last]);
       }
       function sellLast(n, o) {
         let id = n.get('LastSale', '');
+        let m = saleQty(n);
         let eq = n.get('Equipment', {});
         return n.Enventory.size() == o.Enventory.size() - 1
-          && validItemId(id)
-          && o.Enventory.hasAny([id, id + ' 1'])
-          && n.Enventory == o.Enventory.removeAll([id, id + ' 1'])
+          && validItemId(id) && m >= 1 && m <= 10
+          && o.Enventory.hasAny([id, id + ' ' + string(m)])
+          && n.Enventory == o.Enventory.removeAll([id, id + ' ' + string(m)])
           && eq.get('weapon', '') != id && eq.get('armor', '') != id
           && eq.get('helmet', '') != id && eq.get('accessory', '') != id;
       }
       function validSell() {
         let n = request.resource.data;
         let o = resource.data;
+        let m = saleQty(n);
         return changed().hasAll(['Enventory'])
-          && changed().hasOnly(['Golds', 'Crystals', 'Enventory', 'LastSale'])
+          && changed().hasOnly(['Golds', 'Crystals', 'Enventory', 'LastSale', 'LastSaleQty'])
           && n.Enventory is list
-          && n.Golds is int && n.Golds >= o.Golds && n.Golds - o.Golds <= 50000
-          && n.get('Crystals', 0) >= o.get('Crystals', 0) && n.get('Crystals', 0) - o.get('Crystals', 0) <= 50
+          && m is int && m >= 1 && m <= 10
+          && n.Golds is int && n.Golds >= o.Golds && n.Golds - o.Golds <= 50000 * m
+          && n.get('Crystals', 0) >= o.get('Crystals', 0) && n.get('Crystals', 0) - o.get('Crystals', 0) <= 50 * m
           && (sellKeep(n, o) || sellLast(n, o));
       }
 

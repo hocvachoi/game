@@ -4,13 +4,13 @@
   "Type": "legendary",
   "Class":"Warrior",
   "effects":{
-    "type": "Steallife",
+    "type": "berseak",
     "value": 15
   },
   "stats": {
-    "HP": 30000,
-    "ATK": 1300,
-    "DEF": 400,
+    "HP": 60000,
+    "ATK": 1900,
+    "DEF": 1000,
     "CRIT": 10
   },
   "ANSWER_TIMEOUT_SEC": 60,

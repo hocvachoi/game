@@ -386,19 +386,40 @@ const Player = {
     });
   },
   // Bán 1 món cho NPC: nhận SELL_RATIO × giá mua (làm tròn lên). Không bán bản cuối đang mặc. Bán hết món → ghi LastSale (Rules cần để biết món nào bị gỡ).
-  async sell(itemId) {
+  // Bán `qty` bản (mặc định 1) của MỘT loại trong MỘT lượt ghi. Giá = giá 1 bản × qty. Luôn ghi LastSaleQty (Rules dùng để kiểm tra số bản bị bớt).
+  // Bán hết loại (qty = số đang có) → gỡ mục và ghi LastSale. Trả về { gold, gem, qty } đã nhận.
+  async sell(itemId, qty = 1) {
     const it = this.item(itemId);
     if (!it) throw new Error('Vật phẩm không tồn tại.');
+    qty = Math.floor(Number(qty));
+    if (!(qty >= 1)) throw new Error('Số lượng bán không hợp lệ.');
+    const unit = this.sellPrice(it);
     await this.tx(cur => {
       const inv = cur.Enventory || [], q = this.parseInv(inv)[itemId] || 0;
       if (q < 1) throw new Error('Bạn không có vật phẩm này.');
-      if (q === 1 && Object.values(cur.Equipment || {}).includes(itemId)) throw new Error('Hãy tháo trang bị này trước khi bán bản cuối cùng.');
-      const price = this.sellPrice(it);
-      const fields = { Golds: (cur.Golds || 0) + price.gold, Enventory: this.invSet(inv, itemId, q - 1) };
-      if (price.gem > 0) fields.Crystals = (cur.Crystals || 0) + price.gem;
-      if (q === 1) fields.LastSale = itemId;
+      if (qty > q) throw new Error(`Bạn chỉ có ${q} ${it.name}.`);
+      if (qty === q && Object.values(cur.Equipment || {}).includes(itemId)) throw new Error('Hãy tháo trang bị này trước khi bán bản cuối cùng.');
+      const fields = { Golds: (cur.Golds || 0) + unit.gold * qty, Enventory: this.invSet(inv, itemId, q - qty), LastSaleQty: qty };
+      if (unit.gem > 0) fields.Crystals = (cur.Crystals || 0) + unit.gem * qty;
+      if (qty === q) fields.LastSale = itemId;
       return { fields };
     });
+    return { gold: unit.gold * qty, gem: unit.gem * qty, qty };
+  },
+  // Bán nhiều loại: list = [{ id, qty }]. Mỗi LOẠI = 1 lượt ghi (Rules không cho đổi nhiều loại trong một lượt), chạy lần lượt.
+  // Lỗi ở loại đầu tiên → ném lỗi (chưa bán gì). Lỗi giữa chừng → trả về phần đã bán kèm `error` để người chơi biết đã bán những gì.
+  async sellMany(list) {
+    const sold = []; let gold = 0, gem = 0;
+    for (const { id, qty } of list) {
+      try {
+        const r = await this.sell(id, qty);
+        sold.push({ id, qty: r.qty }); gold += r.gold; gem += r.gem;
+      } catch (e) {
+        if (!sold.length) throw e;
+        return { sold, gold, gem, error: e.message || 'Không thực hiện được.' };
+      }
+    }
+    return { sold, gold, gem };
   },
   async setEquip(slot, itemId) { // itemId = null để tháo
     if (!CONFIG.SLOTS.some(entry => entry.id === slot)) throw new Error('Ô trang bị không hợp lệ.');

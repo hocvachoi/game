@@ -8,12 +8,12 @@
     "value": 15
   },
   "stats": {
-    "HP": 35000,
-    "ATK": 1000,
-    "DEF": 900,
+    "HP": 75000,
+    "ATK": 1700,
+    "DEF": 1200,
     "CRIT": 25
   },
-  "ANSWER_TIMEOUT_SEC": 40,
+  "ANSWER_TIMEOUT_SEC": 45,
   "sprites": {
     "idle": {
      "src": "assets/monsters/thunder_god/thunder_god_idle.png",

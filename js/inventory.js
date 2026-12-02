@@ -124,6 +124,12 @@ const Inventory = {
     b.append(this.icon(it));
     const n = Player.count(it.id);
     if (n > 1) b.append(el('span', 'tile-count', `×${n}`));   // kho đồ gộp: số lượng cùng loại (tối đa CONFIG.STACK_MAX)
+    if (opts.bulk) {   // chế độ Bán nhiều: bấm ô = chọn/bỏ chọn; ô không bán được (bản cuối đang mặc) bị mờ
+      b.classList.toggle('is-bulk-on', opts.bulk.picked); b.classList.toggle('is-bulk-block', opts.bulk.blocked);
+      if (opts.bulk.picked) b.append(el('span', 'tile-flag is-pick', '✓ Chọn'));
+      b.onclick = opts.bulk.onToggle;
+      return b;
+    }
     if (opts.onSell) {   // nút Bán (span để không lồng button trong button); phím Enter/Space cũng dùng được
       const sell = el('span', 'tile-sell', 'Bán');
       sell.setAttribute('role', 'button'); sell.tabIndex = 0; sell.setAttribute('aria-label', `Bán ${it.name}`);
@@ -145,13 +151,44 @@ const Inventory = {
     }));
   },
 
-  // Bán 1 món cho NPC: thẻ xác nhận hiện số tiền nhận được. `msgId` = vùng thông báo của màn đang mở; `redraw` vẽ lại màn.
+  // Số bản được phép bán của một món: toàn bộ, trừ 1 bản nếu món đó đang mặc (không bán bản cuối đang mặc).
+  sellable(it) { return Player.count(it.id) - (Player.data.equip[it.slot] === it.id ? 1 : 0); },
+  // Bán món cho NPC: thẻ xác nhận có ô chọn số lượng, hiện số tiền nhận được. `msgId` = vùng thông báo của màn đang mở; `redraw` vẽ lại màn.
   sell(it, msgId, redraw) {
-    if (Player.count(it.id) === 1 && Object.values(Player.data.equip).includes(it.id)) {
-      Ui.msg(msgId, `Hãy tháo ${it.name} trước khi bán bản cuối cùng.`, true); return;
+    const max = this.sellable(it);
+    if (max < 1) { Ui.msg(msgId, `Hãy tháo ${it.name} trước khi bán bản cuối cùng.`, true); return; }
+    ItemSheet.open({ mode: 'sell', item: it, price: Player.sellPrice(it), maxQty: max, onConfirm: n => Player.sell(it.id, n),
+      onDone: n => { redraw(); Ui.msg(msgId, `Đã bán ${n > 1 ? n + '× ' : ''}${it.name}.`, false); } });
+  },
+
+  // ----- BÁN NHIỀU: bấm "Bán nhiều" → bấm các ô để chọn → "Tiếp tục" mở thẻ chọn số lượng từng món → xác nhận. Dùng chung kho đồ và túi đồ cửa hàng. -----
+  bulk: false, picks: new Set(),
+  bulkOpts(it, redraw) {
+    return { bulk: { picked: this.picks.has(it.id), blocked: this.sellable(it) < 1,
+      onToggle: () => { if (this.sellable(it) < 1) return; this.picks.has(it.id) ? this.picks.delete(it.id) : this.picks.add(it.id); redraw(); } } };
+  },
+  // Thanh điều khiển đặt ngay trên khung `bag`; gọi mỗi lần vẽ lại màn.
+  bulkBar(bag, msgId, redraw) {
+    const old = bag.previousElementSibling; if (old && old.classList.contains('bulk-bar')) old.remove();
+    const bar = el('div', 'bulk-bar');
+    const mk = (text, cls, fn) => { const b = el('button', 'btn ' + cls, text); b.type = 'button'; b.onclick = fn; return b; };
+    if (!this.bulk) bar.append(mk('Bán nhiều', 'ghost', () => { this.bulk = true; this.picks.clear(); redraw(); }));
+    else {
+      const n = this.picks.size, go = mk(`Tiếp tục (${n})`, '', () => this.sellBulk(msgId, redraw));
+      go.disabled = n === 0;
+      bar.append(el('span', 'bulk-hint', 'Bấm vào vật phẩm để chọn'), go, mk('Thoát', 'ghost', () => { this.bulk = false; this.picks.clear(); redraw(); }));
     }
-    ItemSheet.open({ mode: 'sell', item: it, price: Player.sellPrice(it), onConfirm: () => Player.sell(it.id),
-      onDone: () => { redraw(); Ui.msg(msgId, `Đã bán ${it.name}.`, false); } });
+    bag.before(bar);
+  },
+  sellBulk(msgId, redraw) {
+    const rows = [...this.picks].map(id => Player.item(id)).filter(it => it && this.sellable(it) >= 1).map(it => ({ item: it, max: this.sellable(it) }));
+    if (!rows.length) { Ui.msg(msgId, 'Chưa chọn vật phẩm nào có thể bán.', true); return; }
+    ItemSheet.openBulk({ rows, onConfirm: list => Player.sellMany(list),
+      onDone: res => {
+        this.bulk = false; this.picks.clear(); redraw();
+        const items = res.sold.reduce((a, s) => a + s.qty, 0), money = ItemSheet.money({ gold: res.gold, gem: res.gem });
+        Ui.msg(msgId, res.error ? `Đã bán ${items} vật phẩm (+${money}). Dừng lại vì: ${res.error}` : `Đã bán ${items} vật phẩm, nhận ${money}.`, Boolean(res.error));
+      } });
   },
 
   // ----- màn Trang bị -----
@@ -233,8 +270,10 @@ const Inventory = {
     const owned = d.inventory.map(id => Player.item(id)).filter(Boolean).filter(it => this.tag === 'all' || it.slot === this.tag);
     const bag = $('#equip-bag');
     if (this.selected && !d.inventory.includes(this.selected)) this.selected = null;
+    this.bulkBar(bag, 'equip-msg', () => this.render());
     bag.replaceChildren(...(owned.length ? owned.map(it => this.tile(it, {
       selected: it.id === this.selected, worn: d.equip[it.slot] === it.id,
+      ...(this.bulk ? this.bulkOpts(it, () => this.render()) : {}),
       onSell: () => this.sell(it, 'equip-msg', () => this.render()),
       hint: this.touch ? '' : (d.equip[it.slot] === it.id ? 'Bấm để tháo' : d.equip[it.slot] ? 'Bấm để thay thế' : 'Bấm để mặc'),
       onClick: () => {
