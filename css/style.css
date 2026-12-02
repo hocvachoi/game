@@ -1027,3 +1027,10 @@ canvas.holy-aura{--holy:#ffd24a;--holy-x:28%;--holy-y:28%;
 canvas.holy-aura.ranked-opponent{--holy-x:65%}
 @keyframes holy-pulse{0%,100%{filter:drop-shadow(0 0 3px var(--holy)) drop-shadow(0 0 8px rgba(255,190,40,.55))}50%{filter:drop-shadow(0 0 5px #fff2b0) drop-shadow(0 0 16px rgba(255,200,60,.95))}}
 @media (prefers-reduced-motion:reduce){canvas.holy-aura{animation:none}}
+
+/* [V6.7] NÂNG VỊ TRÍ NHÂN VẬT: người chơi (#hero) và kẻ địch (.enemy: quái, Boss, đối thủ Ranked/PvP) ở MỌI chế độ cao hơn --lift so với đáy khung cảnh.
+   --lift = 20px (mặc định); màn hình tỉ lệ ≈ 4:3 (cửa sổ ngang, tỉ lệ rộng/cao ≤ 7/5) = 40px. Sửa số ở đây nếu cần chỉnh. Đặt cuối file để thắng các dòng bottom cũ ([7c], [21]). */
+#screen-game{--lift:20px}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){#screen-game{--lift:40px}}
+#screen-game #hero,#screen-game .enemy{bottom:calc(8% + var(--lift))}
+@media (max-width:800px){#screen-game #hero,#screen-game .enemy{bottom:calc(6% + var(--lift))}}

@@ -13,7 +13,7 @@
     "DEF": 110,
     "CRIT": 10
   },
-  "ANSWER_TIMEOUT_SEC": 15,
+  "ANSWER_TIMEOUT_SEC": 25,
   "sprites": {
     "idle": {
      "src": "assets/monsters/bog_witch/bog_witch_idle.png",
