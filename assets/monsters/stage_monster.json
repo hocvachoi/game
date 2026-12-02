@@ -3,7 +3,7 @@
   "default": "undead_knight",
   "worlds": {
     "World1": {
-      "Stage_1": "bifrost_gaurd",
+      "Stage_1": "goblin",
       "Stage_2": "mad_axe",
       "Stage_3": "bog_witch",
       "Stage_4": "devil_bird",
