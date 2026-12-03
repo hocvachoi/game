@@ -211,9 +211,11 @@ CONFIG.RAID = {
   BOSS_MIN: 15,                            // [RULES] thời gian tối đa mỗi Boss (phút); quá giờ mà chưa hạ = thất bại
   LOBBY_POLL_SEC: 15, LOBBY_MAX_MIN: 10,   // phòng chờ: cứ 15 giây đọc 1 lần xem đủ người chưa; chờ tối đa 10 phút rồi dừng (bấm lại để chờ tiếp)
   GRACE_MIN: 3,                            // [RULES] vẫn nhận lượt gửi sát thương cuối tối đa 3 phút sau khi Boss hết giờ (rules dùng BOSS_MIN + GRACE_MIN)
-  FLUSH_SEC: 120,                          // chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
-  MIN_FLUSH_GAP_SEC: 105,                  // [RULES] khoảng cách tối thiểu giữa hai lần ghi của một người (nên ≈ 0,9 × FLUSH_SEC)
-  MAX_FLUSH_DAMAGE: 60000,                 // [RULES] trần sát thương mỗi lần gửi (≈ trần 2 phút, đã tính cả bonus ít người); phần dư gửi lần sau
+  FLUSH_SEC: 90,                           // V6.9: chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
+  MIN_FLUSH_GAP_SEC: 81,                   // [RULES] khoảng cách tối thiểu giữa hai lần ghi của một người (≈ 0,9 × FLUSH_SEC). Riêng lần gửi HẠ BOSS được miễn khoảng cách này (rules)
+  MAX_FLUSH_DAMAGE: 45000,                 // [RULES] trần sát thương mỗi lần gửi (tỉ lệ với chu kỳ: 45000 ≈ 90 giây, đã tính cả bonus ít người); phần dư gửi lần sau
+  // V6.9: hiệu ứng HP Boss tụt DẦN DẦN (không nhảy bậc). TAU_SEC = hằng số thời gian làm mượt (nhỏ = tụt nhanh); khi máy khác hạ Boss dùng DEFEAT_TAU_SEC (chậm hơn, nhìn rõ).
+  HP_DRAIN_TAU_SEC: 0.35, DEFEAT_TAU_SEC: 0.8,
   // Ít người thì tăng sát thương: dưới FEW_PLAYERS_UNTIL người, mỗi người thiếu tăng thêm FEW_PLAYERS_BONUS (0,10 = +10%) sát thương cho mọi người chơi.
   // (5 người = +50%.) Số người lấy từ trường Players của Boss, đọc mỗi chu kỳ gửi — không tốn thêm lượt đọc.
   FEW_PLAYERS_UNTIL: 10, FEW_PLAYERS_BONUS: 0.10,

@@ -478,7 +478,7 @@ service cloud.firestore {
     // Luồng: GIÁO VIÊN MỞ ĐỢT ở trang admin (config/raidOpen { Grade, Id, Open, OpenedAt }); người đầu tiên của khối đó bấm vào TẠO Boss (rules đọc config/raidOpen 1 lượt:
     // Open == true, Grade và Id khớp id Boss). Hiện START_PLAYERS = 1 nên Boss có StartAt = giờ tạo. Boss kéo dài 15 phút (thêm 3 phút gia hạn cho lượt gửi cuối).
     // Hạ Boss: người nào phát hiện Damage >= MaxHP ghi DefeatedAt. Hết đợt thì không ai vào được nữa; admin mở đợt mới (mã Id mới) để đánh tiếp. KHÔNG còn lịch tuần/giờ cố định.
-    // Chống gian lận cơ bản: mỗi lần chỉ cộng ≤ 60000, cách nhau ≥ 105s, Damage của Boss chỉ tăng ĐÚNG bằng phần tăng của người gửi (getAfter, cùng batch),
+    // Chống gian lận cơ bản: mỗi lần chỉ cộng ≤ 45000, cách nhau ≥ 81s (trừ lần hạ Boss), Damage của Boss chỉ tăng ĐÚNG bằng phần tăng của người gửi (getAfter, cùng batch),
     // Players chỉ tăng 1 mỗi lần và chỉ cùng lúc tạo tài liệu người chơi, tối đa 70. Không chặn được người sửa mã gửi đúng mức trần mỗi lần.
     // ===== CẤU HÌNH DO ADMIN QUẢN LÝ =====
     // config/raidOpen: đợt Boss Raid đang mở. Học sinh đã đăng nhập chỉ ĐỌC (get); chỉ admin được ghi (mỗi lần mở = ghi đè với Id mới; đóng = Open false).
@@ -554,14 +554,14 @@ service cloud.firestore {
               && !('DefeatedAt' in o) && o.Damage < o.MaxHP)
             : (sessionOpen() && (n.Players >= startPlayers() ? n.StartAt == request.time : !('StartAt' in n))));
       }
-      // (2) Gửi sát thương: Damage tăng ≤ 60000, bằng đúng phần tăng của người gửi; trong 15 phút + 3 phút gia hạn kể từ StartAt.
+      // (2) Gửi sát thương: Damage tăng ≤ 45000, bằng đúng phần tăng của người gửi; trong 15 phút + 3 phút gia hạn kể từ StartAt.
       function flushOk() {
         let o = resource.data;
         let n = request.resource.data;
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Damage'])
           && 'StartAt' in o
           && request.time < o.StartAt + duration.value(18, 'm')
-          && n.Damage is int && n.Damage > o.Damage && n.Damage - o.Damage <= 60000
+          && n.Damage is int && n.Damage > o.Damage && n.Damage - o.Damage <= 45000
           && getAfter(playerPath()).data.Damage - get(playerPath()).data.Damage == n.Damage - o.Damage;
       }
       // (3) Ghi mốc Boss bị hạ: chỉ khi Damage >= MaxHP, chưa có DefeatedAt, trong thời gian của Boss.
@@ -576,6 +576,19 @@ service cloud.firestore {
       }
 
       allow delete: if false;
+
+      // V6.9: TÍN HIỆU BOSS BỊ HẠ — raids/<id>/signals/defeat = { At, Nick }. Người hạ Boss ghi cùng batch với DefeatedAt; các máy đang đánh lắng nghe tài liệu này
+      // (onSnapshot trên MỘT tài liệu nhỏ, chỉ đổi 1 lần ⇒ ~70 lượt đọc/đợt) để phát hiệu ứng Boss gục ngay, không phải chờ chu kỳ đồng bộ kế tiếp.
+      match /signals/{sid} {
+        allow get: if isAdmin() || isStudentOfRaid();
+        allow list: if false;
+        allow create: if isStudentOfRaid() && sid == 'defeat'
+          && request.resource.data.keys().hasOnly(['At', 'Nick']) && request.resource.data.keys().hasAll(['At', 'Nick'])
+          && request.resource.data.At == request.time
+          && request.resource.data.Nick is string && request.resource.data.Nick.size() >= 1 && request.resource.data.Nick.size() <= 16
+          && !('DefeatedAt' in get(bossPath()).data) && ('DefeatedAt' in getAfter(bossPath()).data);
+        allow update, delete: if false;
+      }
 
       match /players/{puid} {
         allow get: if isAdmin() || isStudentOfRaid();
@@ -593,16 +606,18 @@ service cloud.firestore {
             ? getAfter(bossPath()).data.Players == get(bossPath()).data.Players + 1
             : getAfter(bossPath()).data.Players == 1);
 
-        // Gửi sát thương: ≤ 60000 mỗi lần, cách nhau ≥ 105s, trong thời gian của Boss (StartAt + 18 phút).
+        // Gửi sát thương: ≤ 45000 mỗi lần (CONFIG.RAID.MAX_FLUSH_DAMAGE), cách nhau ≥ 81s (MIN_FLUSH_GAP_SEC), trong thời gian của Boss (StartAt + 18 phút).
+        // V6.9: lần gửi HẠ BOSS (Damage của Boss từ < MaxHP lên ≥ MaxHP) được miễn khoảng cách 81s để báo Boss bị hạ ngay cho các máy khác.
         allow update: if isStudentOfRaid() && puid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Damage', 'LastFlush'])
           && 'StartAt' in get(bossPath()).data
           && request.time < get(bossPath()).data.StartAt + duration.value(18, 'm')
           && request.resource.data.Damage is int
           && request.resource.data.Damage > resource.data.Damage
-          && request.resource.data.Damage - resource.data.Damage <= 60000
+          && request.resource.data.Damage - resource.data.Damage <= 45000
           && request.resource.data.LastFlush == request.time
-          && request.time >= resource.data.LastFlush + duration.value(105, 's');
+          && (request.time >= resource.data.LastFlush + duration.value(81, 's')
+            || (get(bossPath()).data.Damage < get(bossPath()).data.MaxHP && getAfter(bossPath()).data.Damage >= get(bossPath()).data.MaxHP));
 
         allow delete: if false;
       }

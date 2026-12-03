@@ -4,7 +4,9 @@
 // Boss xuất hiện khi có START_PLAYERS người (hiện TẠM = 1), tối đa MAX_PLAYERS (70) người và BOSS_MIN (15) phút (hết giờ mà chưa hạ = THẤT BẠI);
 // Boss bị hạ (hoặc hết giờ) thì đợt kết thúc — muốn đánh tiếp phải chờ admin mở đợt mới. Thưởng (admin chốt): hạ Boss = đủ thưởng; thất bại = 50% và không có trang bị.
 // Cách tiết kiệm đọc/ghi (Firestore):
-//  - Sát thương tính NGAY TRÊN TRÌNH DUYỆT (cùng công thức Adventure). Mỗi ~2 phút (CONFIG.RAID.FLUSH_SEC) mỗi người gửi phần sát thương đã gom 1 lần
+//  - V6.9: chu kỳ gửi/đọc = 90 giây; HP Boss tụt DẦN DẦN (làm mượt bằng requestAnimationFrame, xem drawHp/hpStep); máy nào hạ Boss ghi raids/<id>/signals/defeat
+//    (cùng batch với DefeatedAt, lần gửi hạ Boss được miễn khoảng cách tối thiểu) và các máy khác nghe tài liệu đó (onSnapshot) để phát hoạt ảnh Boss gục ngay (giống PvP).
+//  - Sát thương tính NGAY TRÊN TRÌNH DUYỆT (cùng công thức Adventure). Mỗi ~90 giây (CONFIG.RAID.FLUSH_SEC) mỗi người gửi phần sát thương đã gom 1 lần
 //    bằng FieldValue.increment (cộng nguyên tử, nhiều người gửi cùng lúc không ghi đè nhau): 1 batch = ghi raids/<id> + raids/<id>/players/<UID>.
 //  - HP Boss + số người (Players) chỉ ĐỌC lại mỗi chu kỳ gửi (1 lượt đọc). Giữa hai lần đọc, thanh HP = HP đã biết − sát thương mình vừa gây.
 //  - Ít người thì tăng sát thương: dưới 10 người, mỗi người thiếu +10% cho mọi người (đọc từ Players, không tốn thêm đọc). Không giảm DEF Boss.
@@ -21,7 +23,7 @@ const Raid = {
   hold: 0, names: [], fxTimers: [],   // hold = sát thương đồng đội đã biết nhưng chưa "phát" hiệu ứng (hiển thị mượt)
   running: false, waiting: false, opening: false, ended: false, raidId: null, slot: 1, maxHp: 0, bossDamage: 0, players: 0, pending: 0, myTotal: 0,
   startMs: 0, defeatedMs: 0, defeatTried: false, lastFlushMs: 0, lastTryMs: 0, world: null, bossDef: null, questions: null, lobbyTimer: null, lobbyFrom: 0, nextTimer: null,
-  boss: null, bossRef: null, playerRef: null, tick: null, reviveTimer: null, flushing: false, drain: null, topCache: null, cache: {},
+  boss: null, bossRef: null, playerRef: null, unsubSignal: null, remoteBusy: false, hpView: null, hpTarget: 0, hpRaf: 0, hpLast: 0, hpTau: 0, tick: null, reviveTimer: null, flushing: false, drain: null, topCache: null, cache: {},
   R() { return CONFIG.RAID; },
 
   // ----- ĐỢT RAID DO ADMIN MỞ: config/raidOpen { Grade, Id, Open, OpenedAt }. Đọc 1 lượt mỗi lần bấm vào Raid, nhớ OPEN_CACHE_SEC giây trong bộ nhớ. -----
@@ -243,9 +245,12 @@ const Raid = {
     A.combat = { playerStats: stats, maxPlayerHp, playerHp: maxPlayerHp, monster: bossDef, maxMonsterHp: this.maxHp, monsterHp: this.remaining(),
       monsterKills: 0, damageDealt: 0, finished: false, downed: false };
     Stage.playerHp(1, maxPlayerHp, maxPlayerHp);
+    this.hpView = null; this.hpTau = 0; this.remoteBusy = false;
+    const bar = document.querySelector('#mobhp i'); if (bar) bar.style.transition = 'none';   // thanh HP tự tụt dần bằng hpStep, không dùng steps() của CSS
     this.drawHp();
     this.bindBar();
     this.clearFx();
+    this.listenDefeat();
     $('#raid-bar').hidden = false; $('#raid-top').hidden = true;
     this.nextCounterAt = Date.now() + this.counterSec() * 1000;
     this.ultDone = this.ultStage();   // vào trễ: không bù các kỹ năng cuối đã tung
@@ -260,11 +265,24 @@ const Raid = {
       finish: res => this.finish(res, box)
     });
   },
+  // V6.9: đặt MỤC TIÊU cho thanh HP; hpStep làm thanh tụt dần (ease) về mục tiêu thay vì nhảy bậc.
   drawHp() {
     const left = this.remaining();
-    const shown = Math.min(this.maxHp, left + this.hold);   // trừ dần phần sát thương đồng đội chưa phát hiệu ứng
-    Stage.hp(shown / this.maxHp, this.fmt(shown), this.fmt(this.maxHp));
+    this.hpTarget = Math.min(this.maxHp, left + this.hold);   // trừ dần phần sát thương đồng đội chưa phát hiệu ứng
+    if (this.hpView === null) this.hpView = this.hpTarget;
     const mine = $('#raid-mine'); if (mine) mine.textContent = `Sát thương của bạn: ${this.fmt(this.myTotal + this.pending)}`;
+    if (document.visibilityState !== 'visible') { this.hpView = this.hpTarget; this.paintHp(); return; }   // tab ẩn: rAF bị dừng, vẽ thẳng
+    if (!this.hpRaf) { this.hpLast = performance.now(); this.hpRaf = requestAnimationFrame(t => this.hpStep(t)); }
+  },
+  paintHp() { Stage.hp(this.hpView / this.maxHp, this.fmt(this.hpView), this.fmt(this.maxHp)); },
+  hpStep(now) {
+    this.hpRaf = 0;
+    if (!this.running && !this.waiting) return;
+    const dt = Math.min(0.25, Math.max(0, (now - this.hpLast) / 1000)); this.hpLast = now;
+    const tau = this.hpTau || this.R().HP_DRAIN_TAU_SEC, diff = this.hpTarget - this.hpView;
+    this.hpView = Math.abs(diff) < 1 ? this.hpTarget : this.hpView + diff * (1 - Math.exp(-dt / tau));
+    this.paintHp();
+    if (this.hpView !== this.hpTarget) this.hpRaf = requestAnimationFrame(t => this.hpStep(t));
   },
   onTick() {
     if (!this.running) return;
@@ -293,6 +311,31 @@ const Raid = {
         this.drawHp();
       }, at));
     });
+  },
+  // ----- V6.9: MÁY KHÁC HẠ BOSS → báo ngay (giống PvP). Nghe MỘT tài liệu nhỏ raids/<id>/signals/defeat: ~1 lượt đọc khi gắn + 1 lượt khi có tin, mỗi máy. -----
+  listenDefeat() {
+    if (this.unsubSignal) { try { this.unsubSignal(); } catch (e) { /* bỏ qua */ } this.unsubSignal = null; }
+    if (!this.bossRef) return;
+    this.unsubSignal = this.bossRef.collection('signals').doc('defeat').onSnapshot(
+      snap => { if (snap.exists) this.onDefeatSignal(snap.data() || {}); },
+      e => console.warn('Raid defeat signal failed:', e));   // lỗi nghe: vẫn còn chu kỳ đồng bộ 90s làm dự phòng
+  },
+  onDefeatSignal(d) {
+    const A = Adventure, fight = A.combat;
+    if (!this.running || this.ended || this.remoteBusy || !fight || fight.finished) return;
+    this.remoteBusy = true;
+    const who = String(d.Nick || 'Đồng đội');
+    this.bossDamage = this.maxHp; this.defeatedMs = this.defeatedMs || Date.now(); this.defeatTried = true;   // Boss đã gục theo máy chủ
+    this.clearFx(); this.hpTau = this.R().DEFEAT_TAU_SEC; this.drawHp();   // thanh HP tụt dần về 0, chậm hơn bình thường
+    this.showUltBanner(`🏆 ${who} đã tung đòn kết liễu ${this.boss.name}!`);
+    Adventure.note(`${who} đã hạ ${this.boss.name}!`);
+    Stage.fx(true, 0, 0, () => {
+      if (!this.running || A.combat !== fight || fight.finished) return;
+      Effects.showAttack({}, 'hero', 'mob');
+      Stage.popup('mob', 'Kết liễu!', 'ult');
+      Stage.defeat();
+      this.end('boss');
+    }).catch(e => { console.warn('Raid defeat fx failed:', e); this.end('boss'); });
   },
   spawnFloat(nick, damage) {
     // Gắn vào khối .enemy (đi theo Boss), z-index THẤP HƠN sprite Boss ⇒ chữ nằm phía sau Boss, nổi lên phía trên/sau lưng Boss, không đè giữa thân Boss.
@@ -441,7 +484,9 @@ const Raid = {
     try {
       const d = this.pending, R = this.R(), FV = firebase.firestore.FieldValue, before = this.bossDamage;
       let send = 0;
-      const gapOk = Date.now() - this.lastFlushMs >= (R.MIN_FLUSH_GAP_SEC + 1) * 1000;
+      // V6.9: lần gửi HẠ BOSS (HP đã biết − phần gửi ≤ 0) được miễn khoảng cách tối thiểu (rules cho phép) để báo ngay cho các máy khác.
+      const finalBlow = d > 0 && this.bossDamage + Math.min(d, R.MAX_FLUSH_DAMAGE) >= this.maxHp;
+      const gapOk = finalBlow || Date.now() - this.lastFlushMs >= (R.MIN_FLUSH_GAP_SEC + 1) * 1000;
       if (d > 0 && gapOk && this.secondsLeft() > -(R.GRACE_MIN * 60 - 5)) {
         send = Math.min(d, R.MAX_FLUSH_DAMAGE);   // trần mỗi lần gửi (Rules); phần dư gửi lần sau
         const batch = FirebaseService.db.batch();
@@ -470,7 +515,7 @@ const Raid = {
     if (this.drain) return this.drain;
     this.drain = (async () => {
       for (let tries = 0; tries < 4 && this.pending > 0; tries++) {
-        const wait = this.lastFlushMs + (this.R().MIN_FLUSH_GAP_SEC + 1) * 1000 - Date.now();
+        const wait = this.bossDamage + Math.min(this.pending, this.R().MAX_FLUSH_DAMAGE) >= this.maxHp ? 0 : this.lastFlushMs + (this.R().MIN_FLUSH_GAP_SEC + 1) * 1000 - Date.now();   // V6.9: lần hạ Boss gửi ngay
         if (wait > 0) await this.sleep(wait);
         if (this.secondsLeft() < -(this.R().GRACE_MIN * 60 - 10)) break;   // quá giờ gia hạn: Rules sẽ từ chối
         while (this.flushing) await this.sleep(200);
@@ -480,10 +525,13 @@ const Raid = {
     return this.drain;
   },
 
-  // Ghi mốc Boss bị hạ (máy chủ ghi giờ); chỉ người nào ghi được trước thì thành công, người khác bị Rules từ chối (bỏ qua). Mốc này quyết định giờ xuất hiện Boss 2.
+  // Ghi mốc Boss bị hạ + tín hiệu signals/defeat trong 1 batch (máy chủ ghi giờ); chỉ người ghi được trước thì thành công, người khác bị Rules từ chối (bỏ qua).
   async markDefeated() {
     try {
-      await this.bossRef.update({ DefeatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const FV = firebase.firestore.FieldValue, batch = FirebaseService.db.batch();
+      batch.update(this.bossRef, { DefeatedAt: FV.serverTimestamp() });
+      batch.set(this.bossRef.collection('signals').doc('defeat'), { At: FV.serverTimestamp(), Nick: Player.data.nick });   // V6.9: báo cho các máy khác (onSnapshot)
+      await batch.commit();
       this.defeatedMs = Date.now();
     } catch (e) { /* người khác đã ghi hoặc chưa đủ điều kiện */ }
   },
@@ -497,6 +545,9 @@ const Raid = {
   stopLocal() {
     this.running = false; this.waiting = false; clearInterval(this.tick); this.tick = null; clearInterval(this.lobbyTimer); this.lobbyTimer = null;
     clearTimeout(this.reviveTimer); this.reviveTimer = null; this.clearFx();
+    if (this.unsubSignal) { try { this.unsubSignal(); } catch (e) { /* bỏ qua */ } this.unsubSignal = null; }
+    if (this.hpRaf) { cancelAnimationFrame(this.hpRaf); this.hpRaf = 0; if (this.hpView !== null && this.maxHp) { this.hpView = this.hpTarget; this.paintHp(); } }
+    const bar = document.querySelector('#mobhp i'); if (bar) bar.style.transition = '';
     $('#raid-bar').hidden = true; $('#raid-top').hidden = true;
     Adventure.stopTimer(); Adventure.active = false; Adventure.guard.uncover();
     if (Adventure.combat) Adventure.combat.finished = true;
