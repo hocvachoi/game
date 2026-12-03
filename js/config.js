@@ -288,7 +288,7 @@ CONFIG.WHEEL = { SPINS_PER_DAY: 5, MAX_GOLD: 5000, MAX_CRYSTAL: 10, MIN_GAP_SEC:
 // Giá BÁN cho NPC của vật phẩm CHỈ RƠI (không ghi giá, không mua được trong Cửa hàng): theo phẩm chất, tính bằng Crystal (không có Gold).
 CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 2, legendary: 4, divine: 15 };
 // Giới hạn thời gian chơi mỗi ngày (giờ Việt Nam), đếm ở trình duyệt (js/playtime.js).
-CONFIG.PLAYTIME = { LIMIT_SEC: 3 * 3600, WARN_SEC: 600, IDLE_SEC: 120 };
+CONFIG.PLAYTIME = { LIMIT_SEC: 90 * 60, WARN_SEC: 600, IDLE_SEC: 120 };
 CONFIG.SELL_RATIO = 0.5;
 CONFIG.BURN_MAX_STACKS = 10;   // Thiêu đốt: tối đa 10 tầng
 CONFIG.EFFECTS = {

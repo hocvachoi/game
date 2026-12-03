@@ -1,4 +1,4 @@
-// GIỚI HẠN THỜI GIAN CHƠI: tối đa CONFIG.PLAYTIME.LIMIT_SEC (3 giờ) mỗi ngày (theo giờ Việt Nam, reset 00:00), đếm HOÀN TOÀN ở trình duyệt (localStorage theo tài khoản + ngày):
+// GIỚI HẠN THỜI GIAN CHƠI: tối đa CONFIG.PLAYTIME.LIMIT_SEC (90 phút) mỗi ngày (theo giờ Việt Nam, reset 00:00), đếm HOÀN TOÀN ở trình duyệt (localStorage theo tài khoản + ngày):
 // không tốn lượt đọc/ghi Firestore. Chỉ tính khi tab đang hiển thị và có thao tác trong IDLE_SEC gần nhất. Đổi trình duyệt/xóa dữ liệu trình duyệt sẽ tính lại (chấp nhận mức "cơ bản").
 // Còn WARN_SEC → nhắc; hết giờ → kết thúc lượt đang chơi (vẫn lưu), khóa vào Phiêu lưu/Hầm ngục/Boss Raid/Ranked; vẫn dùng được Cài đặt, Cửa hàng, Trang bị.
 const PlayTime = {
