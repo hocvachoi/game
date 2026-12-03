@@ -25,7 +25,7 @@
      "src": "assets/monsters/thunder_god/thunder_god_animation.png",
       "frameW": 256,
       "frameH": 202,
-      "frames": [2,3,4, 5, 6, 7, 8, 9, 10, 11]
+      "frames": [3,4, 5, 6, 7, 8, 9, 10, 11,12]
     },
     "skill": {
       "src": "assets/monsters/thunder_god/thunder_god_skill.png"
