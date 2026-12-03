@@ -68,26 +68,6 @@
     },
     "Stage_3":{
       "start_stage":[
-         { "who": "noname", "text": "Hai người bọn họ vừa rời thị trấn và đến một ngọn đồi..." },
-         { "who": "noname", "text": "~ XOẸT ~... Trong lúc 2 người đang quan sát xung quanh, bỗng có một vật lao đến cả hai" },
-         { "who": "devil_bird", "text": "~ ÉCCCC ~ Bọn trẻ ranh dám đến địa bàn của taaaa!" },
-         { "who": "merie", "text": "Ngài dũng sĩ cẩn thận phía trên!"},
-         { "who": "player", "text": "Con chim khốn kiếp, tiếp chiêu..."}
-      ],
-      "end_stage": [
-        { "who": "player", "text": "Hừ...Con chim này khó nhằn thật, mệt quá!" },
-        { "who": "merie", "text": "Ngài ổn chứ, để tôi cõng ngài về về thị trấn." },
-        { "who": "player", "text": "Không sao! em vẫn ổn, chúng ta đi đâu tiếp?" },
-        { "who": "merie", "text": "Theo bản đồ, phía trước là một đầm lầy rất nguy hiểm. gần đó có làng nhỏ, chúng ta đến đó điều trị vết thương của Ngài." },
-        { "who": "player", "text": "Em... vẫn... ổ...n..." },
-        { "who": "noname", "text": "~ RẦM ~ bạn đã ngất xỉu vì kiệt sức...." },
-        { "who": "noname", "text": "Ít lâu sau, bạn tỉnh dậy trên lưng của Merie...." },
-        { "who": "player", "text": "Cảm ơn chị..." },
-        { "who": "merie", "text": "Ngài cố gắng lên, phái trước có một ngôi nhà, tôi sẽ xin ở tạm."}
-      ]
-    },
-    "Stage_4":{
-      "start_stage":[
          { "who": "noname", "text": "Hai đến gần một ngôi nhà..." },
          { "who": "bog_witch", "text": "Này cô bé...hai người bị sao vậy" },
          { "who": "merie", "text": "Thưa bà, xin hãy giúp cháu, Ngài ấy đang bị thương" },
@@ -108,13 +88,33 @@
         { "who": "player", "text": "Cứ gọi em là {nick}..."},
         { "who": "merie", "text": "~ cười ~ Cảm ơn em, {nick}"}
       ]
+    },
+    "Stage_4":{
+      "start_stage":[
+         { "who": "noname", "text": "Hai người bọn họ vừa rời thị trấn và đến một ngọn đồi..." },
+         { "who": "noname", "text": "~ XOẸT ~... Trong lúc 2 người đang quan sát xung quanh, bỗng có một vật lao đến cả hai" },
+         { "who": "devil_bird", "text": "~ ÉCCCC ~ Bọn trẻ ranh dám đến địa bàn của taaaa!" },
+         { "who": "merie", "text": "Ngài dũng sĩ cẩn thận phía trên!"},
+         { "who": "player", "text": "Con chim khốn kiếp, tiếp chiêu..."}
+      ],
+      "end_stage": [
+        { "who": "player", "text": "Hừ...Con chim này khó nhằn thật, mệt quá!" },
+        { "who": "merie", "text": "Ngài ổn chứ, để tôi cõng ngài về về thị trấn." },
+        { "who": "player", "text": "Không sao! em vẫn ổn, chúng ta đi đâu tiếp?" },
+        { "who": "merie", "text": "Theo bản đồ, phía trước là một đầm lầy rất nguy hiểm. gần đó có làng nhỏ, chúng ta đến đó điều trị vết thương của Ngài." },
+        { "who": "player", "text": "Em... vẫn... ổ...n..." },
+        { "who": "noname", "text": "~ RẦM ~ bạn đã ngất xỉu vì kiệt sức...." },
+        { "who": "noname", "text": "Ít lâu sau, bạn tỉnh dậy trên lưng của Merie...." },
+        { "who": "player", "text": "Cảm ơn chị..." },
+        { "who": "merie", "text": "Ngài cố gắng lên, phái trước có một ngôi nhà, tôi sẽ xin ở tạm."}
+      ]
     }
   },
 
 
 
 
-  "World2": {
+"World2": {
     "Stage_1":{
       "start_stage": [
         { "who": "merie", "text": "Xin chào dũng sĩ! Chào mừng ngài đã đến với LỤC ĐỊA BÌNH MINH." },

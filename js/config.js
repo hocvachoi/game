@@ -150,7 +150,7 @@ CONFIG.GAME = {
   STORY: { GOLD: { start: 100, end: 50 }, STAGE_STEP: 1 },
   WRONG_WAIT_MS: 5000,   // trả lời SAI: chờ bấy lâu (đáp án đúng được tô nổi bật) mới được sang câu mới; mọi chế độ
   KILL_GAP_MS: 1000,   // quái bị hạ mất bấy lâu mới hồi sinh/quái mới xuất hiện (Phiêu lưu/Hầm ngục); câu hỏi kế tiếp hiện NGAY, không chờ
-  KILL_BONUS: { stage: 0.10 },   // stage: cộng dồn thẳng 10% mỗi quái bị hạ
+  KILL_BONUS: { stage: 0.5 },   // stage: cộng dồn thẳng 50% mỗi quái bị hạ
   MIN_LOSE_FACTOR: 0.0,    // thua: thưởng = % sát thương gây cho quái, tối thiểu 10%
   REWARD: {
     repeatFactor: 1,        // Plan không giảm thưởng khi chơi lại; chỉnh <1 nếu muốn chống farm
@@ -171,8 +171,8 @@ CONFIG.PVP = {
   ROUNDS: 3, ROUND_SEC: 120, BETWEEN_SEC: 4,                   // 3 hiệp, mỗi hiệp 2 phút; nghỉ 4 giây giữa hiệp
   DAILY_MATCHES: 3,                                            // [RULES] tối đa 3 trận/ngày (tính lúc trận bắt đầu)
   START_STAR: 5, MIN_STAR: 5, WIN_STAR: 2, LOSE_STAR: 1,       // [RULES] sao khởi đầu 5; thắng +2 (hòa tính thắng); thua −1, không xuống dưới 5
-  GOLD: { win: 100, lose: 20, starDiv: 10 },                   // Vàng = floor(base × (1 + sao/starDiv)), sao = sao TRƯỚC trận (làm tròn xuống)
-  CRYSTAL: { win: 1, starDiv: 20 },                            // Crystal khi thắng = floor(1 × (1 + sao/20)); thua = 0
+  GOLD: { win: 100, lose: 20, starDiv: 5 },                   // Vàng = floor(base × (1 + sao/starDiv)), sao = sao TRƯỚC trận (làm tròn xuống)
+  CRYSTAL: { win: 1, starDiv: 10 },                            // Crystal khi thắng = floor(1 × (1 + sao/20)); thua = 0
   MAX_GOLD: 20000, MAX_CRYSTAL: 20,                            // [RULES] trần thưởng mỗi trận (validPvp)
   LOBBY_LOCK_SEC: 30, LOBBY_JOIN_MAX_SEC: 36, LOBBY_EXPIRE_SEC: 42,   // chờ 30s không hủy được; phòng chờ chỉ vào được khi tuổi < 36s; [RULES] ghi đè phòng cũ sau 40s
   FLUSH_SEC: 15, MIN_FLUSH_GAP_SEC: 12,                        // [RULES] đồng bộ 15 giây/lần; Rules từ chối hai lần ghi cách nhau < 12 giây
@@ -211,7 +211,7 @@ CONFIG.RAID = {
   BOSS_MIN: 15,                            // [RULES] thời gian tối đa mỗi Boss (phút); quá giờ mà chưa hạ = thất bại
   LOBBY_POLL_SEC: 15, LOBBY_MAX_MIN: 10,   // phòng chờ: cứ 15 giây đọc 1 lần xem đủ người chưa; chờ tối đa 10 phút rồi dừng (bấm lại để chờ tiếp)
   GRACE_MIN: 3,                            // [RULES] vẫn nhận lượt gửi sát thương cuối tối đa 3 phút sau khi Boss hết giờ (rules dùng BOSS_MIN + GRACE_MIN)
-  FLUSH_SEC: 90,                           // V6.9: chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
+  FLUSH_SEC: 60,                           // V6.9: chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
   MIN_FLUSH_GAP_SEC: 81,                   // [RULES] khoảng cách tối thiểu giữa hai lần ghi của một người (≈ 0,9 × FLUSH_SEC). Riêng lần gửi HẠ BOSS được miễn khoảng cách này (rules)
   MAX_FLUSH_DAMAGE: 45000,                 // [RULES] trần sát thương mỗi lần gửi (tỉ lệ với chu kỳ: 45000 ≈ 90 giây, đã tính cả bonus ít người); phần dư gửi lần sau
   // V6.9: hiệu ứng HP Boss tụt DẦN DẦN (không nhảy bậc). TAU_SEC = hằng số thời gian làm mượt (nhỏ = tụt nhanh); khi máy khác hạ Boss dùng DEFEAT_TAU_SEC (chậm hơn, nhìn rõ).
@@ -300,11 +300,11 @@ CONFIG.EFFECTS = {
   ambush: { name: 'Đột kích', text: x => `Tăng ${x}% sát thương khi chí mạng` },
   holyshield: { name: 'Thánh thuẫn', text: x => `${x}% sát thương nhận vào bằng 0` },
   sturdy: { name: 'Cường tráng', text: x => `Giảm ${x}% sát thương khi bị chí mạng` },
-  smite: { name: 'Trừng phạt', text: x => `${x}% gây thêm sát thương bằng 25% HP kẻ địch (tối đa 2000)` },
+  smite: { name: 'Trừng phạt', text: x => `${x}% gây thêm sát thương bằng 25% HP kẻ địch (tối đa 2500)` },
   berserk: { name: 'Cuồng chiến', text: x => `Mỗi 10% HP đã mất tăng ${x}% sát thương gây ra` },
   // V6.5 — chỉ phẩm chất Thần thánh: holylight {type, stat, value} = tăng value cho chỉ số `stat` (HP/ATK/DEF/CRIT) MỖI CẤP người chơi; holyaura (mốc bộ đồ) = hào quang vàng (chỉ hình ảnh)
   holylight: { name: 'Thánh quang', text: (x, e) => { const st = String((e && e.stat) || 'ATK').toUpperCase(); return `Tăng ${x}${st === 'CRIT' ? '%' : ''} ${st} mỗi cấp độ người chơi`; } },
-  holyaura: { name: 'Hào quang thánh quang', text: () => 'Hào quang vàng và vòng sáng bao quanh nhân vật (chỉ hiệu ứng hình ảnh)' }
+  holyaura: { name: 'Hào quang thánh quang', text: () => 'Hào quang thần thánh' }
 };
 CONFIG.EFFECT_NAMES = { recovery: 'Hồi phục', reducedmg: 'Giảm sát thương nhận', increasedmg: 'Tăng sát thương gây ra', steallife: 'Hút máu', lucky: 'May mắn' };
 

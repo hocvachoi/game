@@ -77,8 +77,8 @@ const Effects = {
     }, 0);
   },
   mPct(mon, name) { return Math.min(100, Math.max(0, this.mTotal(mon, name))); },
-  // Sát thương gốc trước bonus: ATK × 400 / (400 + DEF)
-  core(atk, def) { return atk * 400 / (400 + Math.max(0, def)); },
+  // Sát thương gốc trước bonus: ATK × 600 / (600 + DEF)
+  core(atk, def) { return atk * 500 / (500 + Math.max(0, def)); },
   roll(percent) { return Math.random() * 100 < Math.min(100, percent); },
   pct(name) { return Math.min(100, Math.max(0, this.total(name))); },
 

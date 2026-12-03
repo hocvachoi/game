@@ -95,7 +95,7 @@
     "quality": "divine",
     "stats": {
       "HP": 100,
-      "ATK": 50,
+      "ATK": 150,
       "DEF": 100,
       "CRIT": 10
     },
@@ -103,6 +103,11 @@
       "type": "holylight",
       "stat": "CRIT",
       "value": 0.30
+    },
+    { 
+      "type": "holylight",
+      "stat": "ATK",
+      "value": 2
     },
     {
       "type": "Ambush",
@@ -1318,7 +1323,7 @@
       "gem": null
     }
   },
-"battle_axe": {
+  "battle_axe": {
     "name": "Rìu Chiến",
     "slot": "weapon",
     "class": [
