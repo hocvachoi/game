@@ -10,7 +10,7 @@
   "stats": {
     "HP": 60000,
     "ATK": 1900,
-    "DEF": 1000,
+    "DEF": 800,
     "CRIT": 10
   },
   "ANSWER_TIMEOUT_SEC": 60,
