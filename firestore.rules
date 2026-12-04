@@ -474,7 +474,7 @@ service cloud.firestore {
     // ===== Boss Raid (games/boss-battle.js; hằng số khớp CONFIG.RAID trong js/config.js — sửa cả hai nơi rồi Publish lại rules) =====
     // raids/<khối>_<mã đợt yyyymmddHHMM>_1 (V6.6: mỗi đợt chỉ 1 Boss, slot luôn = 1):
     //   { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt? }  (StartAt/DefeatedAt = giờ MÁY CHỦ)
-    // raids/<id>/players/<UID> = { Nickname, Damage, LastFlush }: sát thương cộng dồn của từng người (xếp hạng top 10).
+    // V6.11: sát thương từng người nằm trong trường P của chính tài liệu Boss (xếp hạng top 20, không còn tài liệu con players/).
     // Luồng: GIÁO VIÊN MỞ ĐỢT ở trang admin (config/raidOpen { Grade, Id, Open, OpenedAt }); người đầu tiên của khối đó bấm vào TẠO Boss (rules đọc config/raidOpen 1 lượt:
     // Open == true, Grade và Id khớp id Boss). Hiện START_PLAYERS = 1 nên Boss có StartAt = giờ tạo. Boss kéo dài 15 phút (thêm 3 phút gia hạn cho lượt gửi cuối).
     // Hạ Boss: người nào phát hiện Damage >= MaxHP ghi DefeatedAt. Hết đợt thì không ai vào được nữa; admin mở đợt mới (mã Id mới) để đánh tiếp. KHÔNG còn lịch tuần/giờ cố định.
@@ -496,9 +496,13 @@ service cloud.firestore {
     }
 
     match /raids/{raidId} {
+      // V6.11: MỘT tài liệu cho cả Boss (không còn tài liệu con players/): raids/<id> = { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt?,
+      //   P: { <UID>: { n: nickname, d: sát thương cộng dồn, t: giờ gửi gần nhất (máy chủ), f?: true = đã gửi lượt CUỐI sau khi Boss bị hạ } } }.
+      // Mỗi lần gửi = 1 GHI + (máy khác) 1 ĐỌC, Rules KHÔNG tốn lượt đọc nào (mọi kiểm tra chỉ dùng resource/request.resource của chính tài liệu này).
       function parts() { return raidId.split('_'); }
       function raidGrade() { return parts()[0]; }
       function slot() { return parts()[2]; }
+      function me() { return request.auth.uid; }
       function isStudentOfRaid() {
         return request.auth != null
           && parts().size() == 3
@@ -506,7 +510,7 @@ service cloud.firestore {
           && slot() == '1'
           && request.auth.token.email.matches('.*[.]' + raidGrade() + '@students[.]rpg-game[.]example');
       }
-      // [RULES] đợt đang mở: config/raidOpen có Open == true, Grade khớp khối và Id khớp mã đợt trong id Boss. CHỈ kiểm khi TẠO Boss (1 lượt đọc mỗi Boss).
+      // [RULES] đợt đang mở: config/raidOpen có Open == true, Grade khớp khối và Id khớp mã đợt trong id Boss. CHỈ kiểm khi TẠO Boss hoặc vào phòng chờ.
       function openPath() { return /databases/$(database)/documents/config/raidOpen; }
       function sessionOpen() {
         return exists(openPath())
@@ -514,61 +518,84 @@ service cloud.firestore {
           && get(openPath()).data.Grade == raidGrade()
           && get(openPath()).data.Id == parts()[1];
       }
-      // [RULES] số người cần để Boss xuất hiện (CONFIG.RAID.START_PLAYERS). TẠM THỜI = 1: người đầu tiên tạo Boss là Boss bắt đầu ngay (StartAt = giờ tạo). Khôi phục = 5.
+      // [RULES] số người cần để Boss xuất hiện (CONFIG.RAID.START_PLAYERS). TẠM THỜI = 1. Khôi phục = 5.
       function startPlayers() { return 1; }
-      // HP tối đa Boss do game đọc từ assets/raid/raid_boss.json (rules không đọc được file này) → chỉ kiểm khoảng hợp lệ 1.000–5.000.000.
-      // (Đánh đổi: HP không còn bị khóa cứng; người sửa mã có thể tạo Boss với HP thấp hơn trong khoảng này.)
       function bossMaxOk(v) { return v is int && v >= 1000 && v <= 5000000; }
-      // [RULES] thời gian Boss: 15 phút (CONFIG.RAID.BOSS_MIN); lượt gửi cuối còn được nhận đến 18 phút (BOSS_MIN + GRACE_MIN).
-      function bossPath() { return /databases/$(database)/documents/raids/$(raidId); }
-      function playerPath() { return /databases/$(database)/documents/raids/$(raidId)/players/$(request.auth.uid); }
+      function nameOk(s) { return s is string && s.size() >= 2 && s.size() <= 16; }
+      // Phần của người chơi vừa vào: đúng 3 trường n/d/t, d = 0, t = giờ máy chủ.
+      function newMine(p) {
+        return p.keys().hasOnly(['n', 'd', 't']) && p.keys().hasAll(['n', 'd', 't'])
+          && nameOk(p.n) && p.d == 0 && p.t == request.time;
+      }
+      // [RULES] đã mất ≥ 85% HP → cho gửi dày hơn (CONFIG.RAID.END_PCT). Khoảng cách tối thiểu: 25 giây thường / 8 giây giai đoạn cuối (MIN_FLUSH_GAP_SEC / END_MIN_GAP_SEC).
+      function gapMs(o) { return o.Damage * 100 >= o.MaxHP * 85 ? 8000 : 25000; }
+      // [RULES] trần sát thương theo THỜI GIAN từ lần gửi trước: 600/giây (CONFIG.RAID.MAX_DPS) + 6000 dự phòng (DMG_SLACK), tối đa 120000 mỗi lần.
+      function maxDmg(dt) { return dt * 6 / 10 + 6000; }
 
       allow get: if isAdmin() || isStudentOfRaid();
       allow list: if isAdmin();
 
-      // Tạo Boss: người đầu tiên của đợt đang mở (kèm tài liệu người chơi của chính mình trong cùng batch).
+      // Tạo Boss: người đầu tiên của đợt đang mở (kèm phần của chính mình trong P).
       allow create: if isStudentOfRaid() && sessionOpen()
-        && request.resource.data.keys().hasOnly(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'StartAt'])
-        && request.resource.data.keys().hasAll(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt'])
+        && request.resource.data.keys().hasOnly(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'StartAt', 'P'])
+        && request.resource.data.keys().hasAll(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'P'])
         && bossMaxOk(request.resource.data.MaxHP)
         && request.resource.data.Damage == 0
         && request.resource.data.Players == 1
         && request.resource.data.Slot == int(slot())
         && request.resource.data.CreatedAt == request.time
-        && existsAfter(playerPath())
+        && request.resource.data.P.keys().hasOnly([me()])
+        && newMine(request.resource.data.P[me()])
         && (startPlayers() <= 1 ? request.resource.data.StartAt == request.time : !('StartAt' in request.resource.data));
 
       allow update: if isStudentOfRaid() && (joinOk() || flushOk() || defeatOk());
 
-      // (1) Vào Boss: Players + 1 (≤ 70) cùng lúc tạo tài liệu người chơi. Phòng chờ (chưa có StartAt, chỉ khi START_PLAYERS > 1): đợt còn mở; người đủ số ghi StartAt = request.time.
-      //     Boss đang chạy (đã có StartAt): trong 15 phút, chưa hạ.
+      // (1) Vào Boss: Players + 1 (≤ 70) và thêm phần của mình vào P, cùng một lần ghi.
       function joinOk() {
         let o = resource.data;
         let n = request.resource.data;
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Players', 'StartAt'])
+        return n.diff(o).affectedKeys().hasOnly(['Players', 'StartAt', 'P'])
           && n.Players == o.Players + 1 && n.Players <= 70
-          && !exists(playerPath()) && existsAfter(playerPath())
+          && !(me() in o.P)
+          && n.P.diff(o.P).affectedKeys().hasOnly([me()])
+          && newMine(n.P[me()])
           && ('StartAt' in o
-            ? (!('StartAt' in request.resource.data.diff(resource.data).affectedKeys())
+            ? (!('StartAt' in n.diff(o).affectedKeys())
               && request.time < o.StartAt + duration.value(15, 'm')
               && !('DefeatedAt' in o) && o.Damage < o.MaxHP)
             : (sessionOpen() && (n.Players >= startPlayers() ? n.StartAt == request.time : !('StartAt' in n))));
       }
-      // (2) Gửi sát thương: Damage tăng ≤ 45000, bằng đúng phần tăng của người gửi; trong 15 phút + 3 phút gia hạn kể từ StartAt.
+      // (2) Gửi sát thương: Damage của Boss và d của người gửi cùng tăng ĐÚNG một lượng; chỉ sửa phần của mình trong P.
+      //     Khoảng cách tối thiểu theo gapMs(); MIỄN khoảng cách khi (a) lần gửi này HẠ Boss (Damage từ < MaxHP lên ≥ MaxHP) hoặc
+      //     (b) lượt CUỐI sau khi Boss đã bị hạ (f: false → true, mỗi người đúng 1 lần). Đã f = true thì không gửi nữa.
       function flushOk() {
         let o = resource.data;
         let n = request.resource.data;
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Damage'])
+        let po = o.P[me()];
+        let pn = n.P[me()];
+        let dd = pn.d - po.d;
+        let dt = request.time.toMillis() - po.t.toMillis();
+        let beaten = o.Damage >= o.MaxHP || ('DefeatedAt' in o);
+        let fin = pn.get('f', false) == true;
+        return n.diff(o).affectedKeys().hasOnly(['Damage', 'P'])
+          && me() in o.P
           && 'StartAt' in o
           && request.time < o.StartAt + duration.value(18, 'm')
-          && n.Damage is int && n.Damage > o.Damage && n.Damage - o.Damage <= 45000
-          && getAfter(playerPath()).data.Damage - get(playerPath()).data.Damage == n.Damage - o.Damage;
+          && n.P.diff(o.P).affectedKeys().hasOnly([me()])
+          && pn.keys().hasOnly(['n', 'd', 't', 'f'])
+          && pn.n == po.n
+          && po.get('f', false) == false
+          && (!fin || beaten)
+          && pn.d is int && dd > 0 && dd <= 120000 && dd <= maxDmg(dt)
+          && n.Damage - o.Damage == dd
+          && pn.t == request.time
+          && (dt >= gapMs(o) || fin || (o.Damage < o.MaxHP && n.Damage >= o.MaxHP));
       }
       // (3) Ghi mốc Boss bị hạ: chỉ khi Damage >= MaxHP, chưa có DefeatedAt, trong thời gian của Boss.
       function defeatOk() {
         let o = resource.data;
         let n = request.resource.data;
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['DefeatedAt'])
+        return n.diff(o).affectedKeys().hasOnly(['DefeatedAt'])
           && 'StartAt' in o && !('DefeatedAt' in o)
           && o.Damage >= o.MaxHP
           && n.DefeatedAt == request.time
@@ -577,9 +604,9 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // V6.9: TÍN HIỆU BOSS BỊ HẠ — raids/<id>/signals/defeat = { At, Nick }. Người hạ Boss ghi cùng batch với DefeatedAt; các máy đang đánh lắng nghe tài liệu này
-      // (onSnapshot trên MỘT tài liệu nhỏ, chỉ đổi 1 lần ⇒ ~70 lượt đọc/đợt) để phát hiệu ứng Boss gục ngay, không phải chờ chu kỳ đồng bộ kế tiếp.
+      // TÍN HIỆU BOSS BỊ HẠ — raids/<id>/signals/defeat = { At, Nick }. Người hạ Boss ghi cùng batch với DefeatedAt; các máy đang đánh nghe tài liệu nhỏ này (onSnapshot).
       match /signals/{sid} {
+        function bossPath() { return /databases/$(database)/documents/raids/$(raidId); }
         allow get: if isAdmin() || isStudentOfRaid();
         allow list: if false;
         allow create: if isStudentOfRaid() && sid == 'defeat'
@@ -588,38 +615,6 @@ service cloud.firestore {
           && request.resource.data.Nick is string && request.resource.data.Nick.size() >= 1 && request.resource.data.Nick.size() <= 16
           && !('DefeatedAt' in get(bossPath()).data) && ('DefeatedAt' in getAfter(bossPath()).data);
         allow update, delete: if false;
-      }
-
-      match /players/{puid} {
-        allow get: if isAdmin() || isStudentOfRaid();
-        allow list: if isAdmin() || (isStudentOfRaid() && request.query.limit <= 10);
-
-        // Tạo tài liệu người chơi: chỉ cùng batch với việc Boss tăng Players đúng 1 (hoặc Boss được tạo với Players = 1).
-        allow create: if isStudentOfRaid() && puid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['Nickname', 'Damage', 'LastFlush'])
-          && request.resource.data.keys().hasAll(['Nickname', 'Damage', 'LastFlush'])
-          && request.resource.data.Nickname is string
-          && request.resource.data.Nickname.size() >= 2 && request.resource.data.Nickname.size() <= 16
-          && request.resource.data.Damage == 0
-          && request.resource.data.LastFlush == request.time
-          && (exists(bossPath())
-            ? getAfter(bossPath()).data.Players == get(bossPath()).data.Players + 1
-            : getAfter(bossPath()).data.Players == 1);
-
-        // Gửi sát thương: ≤ 45000 mỗi lần (CONFIG.RAID.MAX_FLUSH_DAMAGE), cách nhau ≥ 81s (MIN_FLUSH_GAP_SEC), trong thời gian của Boss (StartAt + 18 phút).
-        // V6.9: lần gửi HẠ BOSS (Damage của Boss từ < MaxHP lên ≥ MaxHP) được miễn khoảng cách 81s để báo Boss bị hạ ngay cho các máy khác.
-        allow update: if isStudentOfRaid() && puid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Damage', 'LastFlush'])
-          && 'StartAt' in get(bossPath()).data
-          && request.time < get(bossPath()).data.StartAt + duration.value(18, 'm')
-          && request.resource.data.Damage is int
-          && request.resource.data.Damage > resource.data.Damage
-          && request.resource.data.Damage - resource.data.Damage <= 45000
-          && request.resource.data.LastFlush == request.time
-          && (request.time >= resource.data.LastFlush + duration.value(81, 's')
-            || (get(bossPath()).data.Damage < get(bossPath()).data.MaxHP && getAfter(bossPath()).data.Damage >= get(bossPath()).data.MaxHP));
-
-        allow delete: if false;
       }
     }
 

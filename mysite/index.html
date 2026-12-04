@@ -80,7 +80,7 @@
         <select id="rw-grade"><option value="all">Tất cả</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
       </label>
     </div>
-    <div class="small">Thưởng cho <b>top 10</b> mỗi bảng Lớp (Ải, Hầm ngục 1, Hầm ngục 2), chia 4 bậc: Hạng 1, Hạng 2, Hạng 3, Hạng 4–10. Mỗi ô nhập <b>Gold</b> (mặc định 100, tối đa 5000) và <b>Crystal</b> (mặc định 3/2/1/1, tối đa 50). Đồng điểm thì cùng hạng. Chỉ tính điểm &gt; 0.</div>
+    <div class="small">Thưởng cho <b>top 10</b> mỗi bảng Lớp (Ải, Hầm ngục 1, Hầm ngục 2), chia 4 bậc: Hạng 1, Hạng 2, Hạng 3, Hạng 4–10. Mỗi ô nhập <b>Gold</b> (tối đa 5000) và <b>Crystal</b> (tối đa 50). Mặc định (Gold/Crystal) — Ải: 2000/3, 1000/2, 700/1, 500/1; Hầm ngục 1: 3000/5, 1500/3, 1000/2, 700/1; Hầm ngục 2: 4000/7, 2000/5, 1500/3, 1000/2. Đồng điểm thì cùng hạng. Chỉ tính điểm &gt; 0.</div>
     <div id="rw-grid"></div>
     <div class="row">
       <button id="rw-preview" type="button" class="alt">Xem trước</button>
@@ -106,7 +106,7 @@
   </section>
 
   <section class="card" id="raid-card" hidden>
-    <h2>Chốt thưởng Boss Raid (top 10 sát thương)</h2>
+    <h2>Chốt thưởng Boss Raid (top 20 sát thương)</h2>
     <div class="row">
       <label>Khối
         <select id="rd-grade"><option>6</option><option>7</option><option>8</option><option>9</option></select>
@@ -119,14 +119,14 @@
       </label>
       <button id="rd-load" type="button" class="alt" style="align-self:end">Tải đợt gần đây</button>
     </div>
-    <div class="small">Phần thưởng cho top 10 sát thương, chia 4 bậc. Mỗi bậc gồm Gold (≤ 5000), Crystal (≤ 50) và tùy chọn ID trang bị (vd <code>iron_sword</code>; để trống nếu không tặng). Đây là phần thưởng MẶC ĐỊNH — chỉnh tùy ý. <b>Boss chưa bị hạ (thất bại) chỉ nhận 50% Gold và Crystal (làm tròn xuống), không có trang bị</b> — trang tính sẵn khi xem trước. Cùng điểm thì cùng hạng; người đồng hạng ở ranh giới top 10 cũng nhận thưởng như bậc 4–10.</div>
+    <div class="small">Phần thưởng cho top 20 sát thương, chia 5 bậc (Hạng 1, 2, 3, 4–10, 11–20). Mỗi bậc gồm Gold (≤ 5000), Crystal (≤ 50) và tùy chọn ID trang bị (vd <code>iron_sword</code>; để trống nếu không tặng). Đây là phần thưởng MẶC ĐỊNH — chỉnh tùy ý. <b>Boss chưa bị hạ (thất bại) chỉ nhận 50% Gold và Crystal (làm tròn xuống), không có trang bị</b> — trang tính sẵn khi xem trước. Cùng điểm thì cùng hạng; người đồng hạng ở ranh giới top 20 cũng nhận thưởng như bậc 11–20. Hạng 11–20 mặc định 700 Gold + 5 Crystal + trang bị <code>royal_emblem</code> (sửa/để trống tùy ý).</div>
     <div id="rd-grid"></div>
     <div class="row">
       <button id="rd-preview" type="button" class="alt">Xem trước</button>
       <button id="rd-commit" type="button" disabled>Chốt thưởng Raid</button>
     </div>
     <div id="rd-out"></div>
-    <div class="warn">Chốt sau khi đợt đã kết thúc (Boss bị hạ hoặc đã quá 15 phút kể từ lúc bắt đầu). Phiếu đã tạo không sửa/xóa được từ trang này. Hạng xếp kiểu thi đấu (cùng điểm cùng hạng, người sau bị nhảy hạng); trang đọc tối đa 30 người đầu để tính đồng hạng.</div>
+    <div class="warn">Chốt sau khi đợt đã kết thúc (Boss bị hạ hoặc đã quá 15 phút kể từ lúc bắt đầu). Phiếu đã tạo không sửa/xóa được từ trang này. Hạng xếp kiểu thi đấu (cùng điểm cùng hạng, người sau bị nhảy hạng); đợt mới đọc đúng 1 tài liệu (1 lượt đọc) + 1 lượt đọc mỗi phiếu để kiểm tra đã chốt chưa; đợt cũ (trước V6.11) đọc tối đa 40 người đầu.</div>
   </section>
 
   <section class="card" id="ranked-card" hidden>
@@ -162,7 +162,9 @@ const CONFIG = {
   projectId: "rpgacademy-fb964",
   emailDomain: "students.rpg-game.example"   // khớp Auth.emailDomain của game
 };
-firebase.initializeApp(CONFIG);
+// V6.11 SỬA LỖI HAY BỊ ĐĂNG XUẤT: trang admin và game cùng nằm dưới hocvachoi.github.io nên dùng CHUNG kho lưu phiên của trình duyệt (cùng apiKey + app mặc định).
+// Mỗi lần học sinh đăng nhập/đăng xuất trong game (cùng trình duyệt) là phiên admin bị ghi đè/xóa. Đặt TÊN RIÊNG cho app admin ⇒ phiên admin lưu ở khóa riêng, không ai đụng tới.
+const app = firebase.initializeApp(CONFIG, 'rpg-admin');
 const $ = s => document.querySelector(s);
 let accessToken = null;   // token OAuth cloud-platform: CHỈ ở bộ nhớ (không lưu localStorage/sessionStorage)
 const log = (msg, cls) => { const l = $('#log'); l.textContent = msg; l.className = cls || ''; };
@@ -170,7 +172,7 @@ const log = (msg, cls) => { const l = $('#log'); l.textContent = msg; l.classNam
 // Phiên Firebase tự được LƯU trong trình duyệt (LOCAL) nên F5 không phải đăng nhập lại. Riêng "token quyền Google Cloud" (dùng để đổi mật khẩu
 // học sinh) chỉ giữ trong bộ nhớ trang và hết hạn sau ~1 giờ vì lý do an toàn → sau F5 bấm "Cấp quyền đổi mật khẩu" (1 cú bấm, không nhập lại).
 // Chốt thưởng (Firestore) chỉ cần phiên Firebase nên dùng được ngay sau F5.
-firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+app.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});   // phiên lưu lâu dài (khóa riêng của app 'rpg-admin')
 function showAdminUI(user) {
   const on = Boolean(user);
   $('#who').textContent = on ? 'Quản trị: ' + user.email : 'Chưa đăng nhập quản trị.';
@@ -179,7 +181,7 @@ function showAdminUI(user) {
   showTokenUI();
 }
 function showTokenUI() {   // thẻ đổi mật khẩu chỉ hiện khi có token; nếu đã đăng nhập nhưng thiếu token thì hiện nút cấp quyền
-  const on = Boolean(firebase.auth().currentUser);
+  const on = Boolean(app.auth().currentUser);
   $('#reset-card').hidden = !(on && accessToken);
   $('#grant-card').hidden = !(on && !accessToken);
 }
@@ -187,7 +189,7 @@ async function signInGoogle() {
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.addScope('https://www.googleapis.com/auth/cloud-platform');
   provider.setCustomParameters({ prompt: 'select_account' });
-  const res = await firebase.auth().signInWithPopup(provider);
+  const res = await app.auth().signInWithPopup(provider);
   accessToken = res.credential && res.credential.accessToken || null;
   return res.user;
 }
@@ -200,7 +202,7 @@ $('#btn-login').onclick = async () => {
 };
 $('#btn-grant').onclick = async () => {
   try {
-    const cur = firebase.auth().currentUser;
+    const cur = app.auth().currentUser;
     const user = await signInGoogle();
     if (cur && user.email !== cur.email) log('Bạn đã chọn tài khoản khác: ' + user.email, 'warn');
     showAdminUI(user);
@@ -208,12 +210,12 @@ $('#btn-grant').onclick = async () => {
   } catch (e) { log('Cấp quyền thất bại: ' + e.message, 'err'); }
 };
 $('#btn-logout').onclick = async () => {
-  await firebase.auth().signOut(); accessToken = null;
+  await app.auth().signOut(); accessToken = null;
   showAdminUI(null);
   $('#password').value = ''; $('#rw-out').replaceChildren(); $('#rd-out').replaceChildren(); plan = null; rdPlan = null; $('#rw-commit').disabled = true; $('#rd-commit').disabled = true;
 };
 // Khôi phục giao diện khi tải lại trang (F5): nếu phiên Firebase còn thì hiện lại các thẻ.
-firebase.auth().onAuthStateChanged(user => {
+app.auth().onAuthStateChanged(user => {
   showAdminUI(user);
   if (user) log('Đã khôi phục phiên đăng nhập: ' + user.email + (accessToken ? '' : '. Muốn đổi mật khẩu học sinh hãy bấm "Cấp quyền đổi mật khẩu".'), 'ok');
 });
@@ -256,7 +258,7 @@ $('#btn-reset').onclick = async () => {
 // ================= CHỐT THƯỞNG XẾP HẠNG TUẦN =================
 // Đọc leaderboards/<khối>/entries (điểm tuần hiện tại hoặc Prev* = tuần trước), tìm người đứng đầu từng bảng
 // (mỗi LỚP × 3 tab) rồi tạo phiếu rewards/<UID>/vouchers/<tuần>_<phạm vi>_<tab>. Quyền do firestore.rules (isAdmin) quyết định.
-const db = firebase.firestore();
+const db = app.firestore();
 const WEEK_MS = 604800000, MON_MS = 345600000;           // khớp Rank.weekStart() của game: thứ Hai 07:00 giờ VN
 const TABS = [
   { id: 'stage', label: 'Ải đã vượt', cur: 'WeekClears', prev: 'PrevWeekClears' },
@@ -292,12 +294,17 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
   head.append(el('th', 'Bảng'));
   TIERS.forEach(t => head.append(el('th', `${t.label} (Gold · Crystal)`)));
   table.append(head);
-  const WEEK_CRYSTAL = { top1: 3, top2: 2, top3: 1, top4_10: 1 };   // Crystal MẶC ĐỊNH (chỉnh tùy ý); mọi bậc top 10 đều có Crystal
+  // Thưởng MẶC ĐỊNH theo từng bảng (chỉnh tùy ý): [Gold, Crystal] cho mỗi bậc
+  const WEEK_DEFAULTS = {
+    stage:    { top1: [3000, 10], top2: [2000, 7], top3: [1000, 5],  top4_10: [700, 3] },
+    dungeon1: { top1: [1000, 10], top2: [1000, 7], top3: [1000, 5], top4_10: [700, 3] },
+    dungeon2: { top1: [1000, 15], top2: [1000, 10], top3: [1000, 7], top4_10: [700, 5] }
+  };
   SCOPES.forEach(sc => TABS.forEach(tab => {
     const tr = el('tr'); tr.append(el('td', `${sc.label} · ${tab.label}`));
     TIERS.forEach(t => {
       const td = el('td');
-      [['g', '100', '5000', '64px', 'Gold'], ['c', String(WEEK_CRYSTAL[t.id]), '50', '48px', 'Crystal']].forEach(([k, def, max, w, title]) => {
+      [['g', String(WEEK_DEFAULTS[tab.id][t.id][0]), '5000', '64px', 'Gold'], ['c', String(WEEK_DEFAULTS[tab.id][t.id][1]), '50', '48px', 'Crystal']].forEach(([k, def, max, w, title]) => {
         const input = document.createElement('input');
         input.type = 'number'; input.min = '0'; input.max = max; input.value = def; input.id = `${k}-${sc.id}-${tab.id}-${t.id}`;
         input.style.width = w; input.title = title; input.setAttribute('aria-label', `${sc.label} ${tab.label} ${t.label} ${title}`);
@@ -454,15 +461,18 @@ $('#op-close').onclick = async () => {
 // Đọc raids/<khối>_<yyyymmdd> (HP Boss) và raids/<id>/players (top 10 theo Damage), tạo phiếu rewards/<UID>/vouchers/raid_<id>
 // gồm Gold / Crystals / ItemId theo bậc hạng. Quyền do firestore.rules (isAdmin) quyết định.
 const RD_DEFAULTS = {   // thưởng mặc định (chỉnh trong bảng trên trang)
-  top1: { gold: 300, crystals: 3, item: '' }, top2: { gold: 200, crystals: 2, item: '' },
-  top3: { gold: 150, crystals: 1, item: '' }, top4_10: { gold: 100, crystals: 0, item: '' }
+  top1: { gold: 3000, crystals: 15, item: '' }, top2: { gold: 2000, crystals: 10, item: '' },
+  top3: { gold: 1500, crystals: 7, item: '' }, top4_10: { gold: 1000, crystals: 7, item: '' },
+  top11_20: { gold: 700, crystals: 5, item: 'royal_emblem' }   // V6.11: hạng 11–20 mặc định 700 Gold + 5 Crystal + 1 trang bị (royal_emblem: phụ kiện dùng được cho cả 3 nghề; đổi tùy ý)
 };
+const RD_TIERS = [...TIERS, { id: 'top11_20', label: 'Hạng 11–20' }];   // Raid: top 20 (bảng tuần/Ranked vẫn top 10)
+const rdTierOf = rank => rank <= 10 ? tierOf(rank) : 'top11_20';
 let rdPlan = null;
 (function buildRaidGrid() {
   const table = el('table'), head = el('tr');
   ['Bậc', 'Gold', 'Crystal', 'ID trang bị (tùy chọn)'].forEach(h => head.append(el('th', h)));
   table.append(head);
-  TIERS.forEach(t => {
+  RD_TIERS.forEach(t => {
     const tr = el('tr'); tr.append(el('td', t.label));
     [['gold', 'number', '80px'], ['crystals', 'number', '70px'], ['item', 'text', '170px']].forEach(([k, type, w]) => {
       const input = document.createElement('input');
@@ -505,7 +515,7 @@ $('#rd-preview').onclick = async () => {
   const grade = $('#rd-grade').value, sid = $('#rd-sid').value.trim(), slot = '1', day = sid.slice(0, 8);
   rdPlan = null; $('#rd-commit').disabled = true; $('#rd-out').replaceChildren();
   if (!/^\d{12}$/.test(sid)) return log('Mã đợt gồm 12 chữ số (yyyymmddHHMM), vd 202612011930. Dùng "Tải đợt gần đây" để chọn.', 'err');
-  for (const t of TIERS) {
+  for (const t of RD_TIERS) {
     const r = rdReward(t.id);
     if (r.item && !/^[a-z][a-z0-9_]{2,40}$/.test(r.item)) return log(`ID trang bị "${r.item}" không hợp lệ (chữ thường không dấu, số, gạch dưới).`, 'err');
   }
@@ -516,11 +526,17 @@ $('#rd-preview').onclick = async () => {
     if (!boss.exists) throw new Error(`Không có trận Raid ${raidId} (đợt này chưa ai vào).`);
     const b = boss.data();
     const ok = (b.Damage || 0) >= (b.MaxHP || 1);   // Boss bị hạ = đủ thưởng; thất bại = 50% và không có trang bị
-    const snap = await db.collection('raids').doc(raidId).collection('players').orderBy('Damage', 'desc').limit(30).get();   // đọc dư để tính cả người đồng hạng ở ranh giới hạng 10
-    const rows = snap.docs.map(d => ({ uid: d.id, nick: d.data().Nickname || '?', damage: d.data().Damage || 0 })).filter(r => r.damage > 0);
-    rows.forEach(r => { r.rank = 1 + rows.filter(o => o.damage > r.damage).length; r.reward = scaleReward(rdReward(tierOf(r.rank)), ok); });
-    // đồng hạng ở ranh giới: ai có hạng ≤ 10 (kể cả hơn 10 người do cùng điểm) đều nhận thưởng như bậc 4–10
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].rank > 10) rows.splice(i, 1);
+    let rows;
+    if (b.P && typeof b.P === 'object') {   // V6.11: sát thương từng người nằm ngay trong tài liệu Boss — không tốn thêm lượt đọc
+      rows = Object.entries(b.P).map(([uid, v]) => ({ uid, nick: (v && v.n) || '?', damage: Number(v && v.d) || 0 })).filter(r => r.damage > 0);
+    } else {   // đợt cũ (trước V6.11): tài liệu con players/, đọc dư để tính cả người đồng hạng ở ranh giới hạng 20
+      const snap = await db.collection('raids').doc(raidId).collection('players').orderBy('Damage', 'desc').limit(40).get();
+      rows = snap.docs.map(d => ({ uid: d.id, nick: d.data().Nickname || '?', damage: d.data().Damage || 0 })).filter(r => r.damage > 0);
+    }
+    rows.forEach(r => { r.rank = 1 + rows.filter(o => o.damage > r.damage).length; r.reward = scaleReward(rdReward(rdTierOf(r.rank)), ok); });
+    // đồng hạng ở ranh giới: ai có hạng ≤ 20 (kể cả hơn 20 người do cùng điểm) đều nhận thưởng như bậc 11–20
+    rows.sort((x, y) => y.damage - x.damage);
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].rank > 20) rows.splice(i, 1);
     const voucherId = `raid_${raidId}`;
     await Promise.all(rows.map(async r => { r.exists = (await db.collection('rewards').doc(r.uid).collection('vouchers').doc(voucherId).get()).exists; }));
     const table = el('table'), head = el('tr');

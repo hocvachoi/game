@@ -211,9 +211,17 @@ CONFIG.RAID = {
   BOSS_MIN: 15,                            // [RULES] thời gian tối đa mỗi Boss (phút); quá giờ mà chưa hạ = thất bại
   LOBBY_POLL_SEC: 15, LOBBY_MAX_MIN: 10,   // phòng chờ: cứ 15 giây đọc 1 lần xem đủ người chưa; chờ tối đa 10 phút rồi dừng (bấm lại để chờ tiếp)
   GRACE_MIN: 3,                            // [RULES] vẫn nhận lượt gửi sát thương cuối tối đa 3 phút sau khi Boss hết giờ (rules dùng BOSS_MIN + GRACE_MIN)
-  FLUSH_SEC: 60,                           // V6.9: chu kỳ gửi sát thương + đọc HP Boss (giây). Tăng = ít đọc/ghi hơn nhưng HP Boss cập nhật chậm hơn
-  MIN_FLUSH_GAP_SEC: 81,                   // [RULES] khoảng cách tối thiểu giữa hai lần ghi của một người (≈ 0,9 × FLUSH_SEC). Riêng lần gửi HẠ BOSS được miễn khoảng cách này (rules)
-  MAX_FLUSH_DAMAGE: 45000,                 // [RULES] trần sát thương mỗi lần gửi (tỉ lệ với chu kỳ: 45000 ≈ 90 giây, đã tính cả bonus ít người); phần dư gửi lần sau
+  // V6.11: ĐỒNG BỘ SÁT THƯƠNG — mỗi lần gửi = 1 GHI + 1 ĐỌC (Rules không tốn đọc). Cả Boss nằm trong MỘT tài liệu (xem firestore.rules).
+  FLUSH_SEC: 30,                           // chu kỳ gửi + đọc HP Boss bình thường (giây). 60 = tiết kiệm hơn, 20 = mượt hơn (xem bảng chi phí trong hướng dẫn)
+  MIN_FLUSH_GAP_SEC: 25,                   // [RULES gapMs()] khoảng cách tối thiểu giữa hai lần ghi của một người (≈ 0,85 × FLUSH_SEC)
+  // GIAI ĐOẠN CUỐI: Boss đã mất ≥ END_PCT% HP VÀ (theo tốc độ gần nhất) sẽ gục trong ≤ END_ETA_SEC giây → gửi dày hơn (END_FLUSH_SEC) để báo hạ Boss nhanh.
+  END_PCT: 85,                             // [RULES gapMs()] ngưỡng % HP đã mất để Rules cho phép khoảng cách ngắn
+  END_FLUSH_SEC: 10,                       // chu kỳ gửi ở giai đoạn cuối
+  END_MIN_GAP_SEC: 8,                      // [RULES gapMs()] khoảng cách tối thiểu ở giai đoạn cuối
+  END_ETA_SEC: 75,                         // chỉ vào giai đoạn cuối khi ước tính còn ≤ ngần này giây nữa là hạ Boss
+  MAX_DPS: 600, DMG_SLACK: 6000,           // [RULES maxDmg()] trần mỗi lần gửi = MAX_DPS × giây kể từ lần gửi trước + DMG_SLACK (chống gian lận khi chu kỳ ngắn); client tự cắt theo trần này
+  MAX_FLUSH_DAMAGE: 120000,                // [RULES] trần tuyệt đối mỗi lần gửi; phần dư gửi lần sau
+  SHOW_TOP_IN_BATTLE: false,               // V6.11: false = che bảng top sát thương trong trận (chỉ hiện sau khi trận kết thúc)
   // V6.9: hiệu ứng HP Boss tụt DẦN DẦN (không nhảy bậc). TAU_SEC = hằng số thời gian làm mượt (nhỏ = tụt nhanh); khi máy khác hạ Boss dùng DEFEAT_TAU_SEC (chậm hơn, nhìn rõ).
   HP_DRAIN_TAU_SEC: 0.35, DEFEAT_TAU_SEC: 0.8,
   // Ít người thì tăng sát thương: dưới FEW_PLAYERS_UNTIL người, mỗi người thiếu tăng thêm FEW_PLAYERS_BONUS (0,10 = +10%) sát thương cho mọi người chơi.
@@ -226,7 +234,7 @@ CONFIG.RAID = {
   ULT_EVERY_PCT: 25,
   ULT_DAMAGE: 500,
   REVIVE_SEC: 10,                          // hồi sinh sau khi bị hạ gục (Plan 5.2)
-  TOP: 10,                                 // chỉ top 10 sát thương được xếp hạng/thưởng
+  TOP: 20,                                 // V6.11: chỉ top 20 sát thương được xếp hạng/thưởng
   BOSS_HP: { '6': 50000, '7': 50000, '8': 50000, '9': 50000 },   // DỰ PHÒNG: chỉ dùng khi assets/raid/raid_boss.json không có stats.HP hợp lệ (HP thật lấy từ raid_boss.json; rules chấp nhận 1.000–5.000.000)
   BOSS_LIST_FILE: 'assets/raid/raid_bosses.json',   // DANH SÁCH Boss (random theo ngày/khối/lượt); mỗi Boss một file JSON riêng (HP, ATK, DEF, sprite…)
   BOSS_FILE: 'assets/raid/raid_boss.json'  // ATK/DEF/CRIT + sprite của Boss (thay ảnh trong assets/raid/)
