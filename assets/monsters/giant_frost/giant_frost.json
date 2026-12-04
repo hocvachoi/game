@@ -1,0 +1,35 @@
+{
+  "name": "Khổng lồ tí hon",
+  "attackStyle": "melee",
+  "Type": "epic",
+  "Class":"Warrior",
+  "effects":{
+    "type": "berseak",
+    "value":10
+  },
+  "stats": {
+    "HP": 2500,
+    "ATK": 900,
+    "DEF": 500,
+    "CRIT": 10
+  },
+  "ANSWER_TIMEOUT_SEC": 25,
+  "sprites": {
+    "idle": {
+     "src": "assets/monsters/giant_frost/giant_frost_idle.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [0, 1, 2, 3, 4, 5]
+    },
+    "attack": {
+      "src": "assets/monsters/giant_frost/giant_frost_animation.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [2,3,4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    "skill": {
+    }
+  },
+  "castSkill": {
+  }
+}
