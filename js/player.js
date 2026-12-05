@@ -90,6 +90,7 @@ const Player = {
       character: p.Character || null,
       // Mốc đổi NGHỀ gần nhất (ms). Vừa ghi bằng serverTimestamp (chưa có giá trị thật) thì lấy giờ máy làm xấp xỉ.
       classChangedAt: p.ClassChangedAt ? (p.ClassChangedAt.toMillis ? p.ClassChangedAt.toMillis() : Date.now()) : 0,
+      quest: p.Quest && typeof p.Quest.s === 'string' ? p.Quest : null,   // NHIỆM VỤ đang làm { s, x, d } (js/quest.js)
       room: p.Room || null   // lớp dạng "6/5"; hồ sơ cũ chưa có thì null → main.js yêu cầu nhập một lần
     };
   },
@@ -345,6 +346,9 @@ const Player = {
       const storyGold = claims.reduce((sum, c) => sum + this.storyAmount(c.phase, c.index), 0);
       out.storyGold = storyGold; out.storyClaims = claims;
       const fields = { Golds: (cur.Golds || 0) + gold + storyGold, EXP: exp, LV: this.levelOf(exp), LastReward: firebase.firestore.FieldValue.serverTimestamp() };
+      // NHIỆM VỤ: vượt đúng ải chỉ định (hạ quái + đúng ≥ MIN_RATIO) thì d + 1, GỘP vào cùng lần ghi này (0 ghi thêm).
+      const qd = cur.Quest;
+      if (!dungeon && o.passed && ratio >= CONFIG.QUEST.MIN_RATIO && qd && qd.s === level.id && qd.d < qd.x) { fields.Quest = { s: qd.s, x: qd.x, d: qd.d + 1 }; out.quest = fields.Quest; }
       if (claims.length) fields.Story = { ...(cur.Story || {}), ...Object.fromEntries(claims.map(c => [c.key, true])) };
       const spent = Math.max(0, Math.floor(Number(o.spent) || 0));   // Crystal đã dùng cho Gợi ý/Hồi HP trong lượt này
       if (crystals - spent !== 0) fields.Crystals = Math.max(0, (cur.Crystals || 0) + crystals - spent);

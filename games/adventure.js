@@ -372,6 +372,7 @@ const Adventure = {
     row.append(chip(ico('assets/ui/gold.png'), `+${Number(r.gold || 0).toLocaleString('vi-VN')} Gold`));
     if (r.storyGold) row.append(chip(ico('assets/ui/gold.png'), `+${Number(r.storyGold).toLocaleString('vi-VN')} Gold cốt truyện`, 'is-story'));
     row.append(chip(null, `+${Number(r.exp || 0).toLocaleString('vi-VN')} EXP`, 'is-exp'));
+    if (r.quest) row.append(chip(ico('assets/ui/quest.png'), r.quest.d >= r.quest.x ? 'Nhiệm vụ hoàn thành! Vào bản đồ nhận thưởng' : `Nhiệm vụ ${r.quest.d}/${r.quest.x}`, 'is-quest'));
     if (r.crystals) row.append(chip(ico('assets/ui/crystal.png'), `+${r.crystals} Crystal`));
     for (const id of r.drops || []) {
       const it = Player.item(id);

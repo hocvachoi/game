@@ -126,7 +126,10 @@
   <div class="levels-layout">
     <div class="map-col">
       <div id="world-map" class="world-map" aria-label="Bản đồ phiêu lưu">
-        <button id="map-troll" class="map-troll" type="button" aria-label="+666 Crystal">+666 💎</button>
+        <div class="map-corner">
+          <button id="map-troll" class="map-troll" type="button" aria-label="+666 Crystal">+666 💎</button>
+          <button id="map-quest" class="map-quest" type="button" aria-label="Nhiệm vụ" title="Nhiệm vụ"><img src="assets/ui/quest.png" alt=""><span>Nhiệm vụ</span><span id="map-quest-badge" class="map-quest-badge" hidden></span></button>
+        </div>
         <div id="map-stages" class="map-stages"></div>
         <p id="msg" class="note map-message" role="status"></p>
         <aside id="stage-info" class="stage-bar" aria-live="polite" hidden></aside>
@@ -347,6 +350,7 @@
 <script src="games/ranked.js"></script>
 <script src="games/pvp.js"></script>
 <script src="js/world-map.js"></script>
+<script src="js/quest.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

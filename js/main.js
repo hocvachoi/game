@@ -84,6 +84,7 @@ function renderMapPlayerInfo() {
   $('#map-gold').textContent = d.gold.toLocaleString('vi-VN');
   $('#map-gem').textContent = d.crystals.toLocaleString('vi-VN');
   drawMapPortrait();
+  if (typeof Quest !== 'undefined') Quest.refreshButton();
 }
 
 // Avatar HUD = ảnh tĩnh assets/characters/<key>/avatar.png (không dùng khung idle của sprite).
@@ -292,6 +293,7 @@ $('#open-raid').onclick = () => Raid.open();
 $('#open-settings').onclick = () => Settings.open();
 $('#open-wheel').onclick = () => Wheel.open();
 $('#map-troll').onclick = () => Troll.show();
+$('#map-quest').onclick = () => Quest.open();
 $('#open-ranked').onclick = () => Ranked.open();
 $('#open-pvp').onclick = () => Pvp.open();
 $('#shop-go-equip').onclick = () => { Ui.msg('equip-msg', ''); Inventory.open(); };

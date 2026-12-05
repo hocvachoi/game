@@ -1,0 +1,31 @@
+{
+  "name": "Goblin",
+  "attackStyle": "melee",
+  "Type": "normal",
+  "Class":"Warrior",
+  "stats": {
+    "HP": 100,
+    "ATK": 30,
+    "DEF": 25,
+    "CRIT": 20
+  },
+  "ANSWER_TIMEOUT_SEC": 25,
+  "sprites": {
+    "idle": {
+     "src": "assets/monsters/goblin/goblin_idle.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [0, 1, 2, 3, 4, 5]
+    },
+    "attack": {
+      "src": "assets/monsters/goblin/goblin_animation.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [3 ,4 , 5, 6, 7, 8, 9, 10, 11]
+    },
+    "skill": {
+    }
+  },
+  "castSkill": {
+  }
+}

@@ -145,12 +145,48 @@ service cloud.firestore {
           && n.Story.diff(resource.data.get('Story', {})).changedKeys().size() == 0
           && n.Story.values().hasOnly([true]);
       }
+      // NHIỆM VỤ (js/quest.js; [RULES] khớp CONFIG.QUEST): hồ sơ có Quest = { s: id ải, x: 1..5 lần, d: đã vượt }.
+      //  - Tiến trình (nằm trong lần ghi thưởng ải validRun): d tăng đúng 1, s/x giữ nguyên, d ≤ x, và ải vừa ghi progress đúng là ải s.
+      //  - Nhận nhiệm vụ (validQuestStart): chỉ ghi Quest mới khi chưa có, d = 0.
+      //  - Nhận thưởng (validQuestClaim): d ≥ x, xóa Quest, Gold + 300 + 100 × (x² − x), Crystal + x. Rules KHÔNG biết đã vượt ải thật hay chưa (trình duyệt tự báo): chống gian lận mức cơ bản.
+      function questStepOk() {
+        let n = request.resource.data;
+        let o = resource.data;
+        return o.get('Quest', null) != null
+          && n.Quest is map && n.Quest.keys().hasOnly(['s', 'x', 'd']) && n.Quest.keys().hasAll(['s', 'x', 'd'])
+          && n.Quest.s == o.Quest.s && n.Quest.x == o.Quest.x
+          && n.Quest.d is int && n.Quest.d == o.Quest.d + 1 && n.Quest.d <= n.Quest.x
+          && n.progress.diff(o.progress).affectedKeys().hasOnly([o.Quest.s]);
+      }
+      function validQuestStart() {
+        let n = request.resource.data;
+        let o = resource.data;
+        return changed().hasOnly(['Quest'])
+          && !('Quest' in o)
+          && n.Quest is map && n.Quest.keys().hasOnly(['s', 'x', 'd']) && n.Quest.keys().hasAll(['s', 'x', 'd'])
+          && n.Quest.s is string && n.Quest.s.size() >= 1 && n.Quest.s.size() <= 40
+          && n.Quest.x is int && n.Quest.x >= 1 && n.Quest.x <= 5
+          && n.Quest.d == 0;
+      }
+      function validQuestClaim() {
+        let n = request.resource.data;
+        let o = resource.data;
+        let q = o.get('Quest', null);
+        return q != null
+          && changed().hasOnly(['Golds', 'Crystals', 'Quest'])
+          && changed().hasAll(['Golds', 'Crystals', 'Quest'])
+          && !('Quest' in n)
+          && q.x is int && q.x >= 1 && q.x <= 5 && q.d >= q.x
+          && n.Golds == o.Golds + 300 + 100 * (q.x * q.x - q.x)
+          && n.get('Crystals', 0) == o.get('Crystals', 0) + q.x;
+      }
       function validRun() {
         let n = request.resource.data;
         let o = resource.data;
         return changed().hasAll(['progress', 'LastReward'])
-          && changed().hasOnly(['Golds', 'Crystals', 'EXP', 'LV', 'progress', 'LastReward', 'Enventory', 'Story'])
+          && changed().hasOnly(['Golds', 'Crystals', 'EXP', 'LV', 'progress', 'LastReward', 'Enventory', 'Story', 'Quest'])
           && (!('Story' in changed()) || storyOk())
+          && (!('Quest' in changed()) || questStepOk())
           && n.Golds is int && n.Golds >= o.Golds && n.Golds - o.Golds <= 20000
           && (!('Crystals' in changed()) || (n.Crystals is int && n.Crystals >= 0 && n.Crystals - o.Crystals <= 30 + levelBonusCrystals(o.LV, n.LV)))   // [RULES] 30 base Crystal + 50 × milestone step
           && n.EXP is int && n.EXP >= o.EXP && n.EXP - o.EXP <= 60000
@@ -358,7 +394,7 @@ service cloud.firestore {
       allow update: if isStudentIdentity()
         && resource.data.UID == request.auth.uid
         && !('Password' in resource.data)
-        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validPvp() || validCharacter() || validRoom() || validClaim());
+        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validPvp() || validCharacter() || validRoom() || validClaim() || validQuestStart() || validQuestClaim());
 
       allow delete: if false;
     }
@@ -771,9 +807,9 @@ service cloud.firestore {
           && n.C == request.time
           && zeroSide(n.a) && zeroSide(n.b);
       }
-      // Ghi phần của mình (mỗi ≥ 12 giây): D/S/Q/Rn/Z/X hợp lệ. [RULES] MIN_FLUSH_GAP_SEC 12, MAX_FLUSH_DAMAGE 200000, IDLE 30 + GRACE 6 = 36 giây.
+      // Ghi phần của mình (mỗi ≥ 2 giây; V6.11 mỗi ~3 giây là nhịp tim): D/S/Q/Rn/Z/X hợp lệ. [RULES] MIN_FLUSH_GAP_SEC 2, MAX_FLUSH_DAMAGE 200000, IDLE 10 giây.
       function sideKey() { return resource.data.A == me() ? 'a' : (resource.data.B == me() ? 'b' : 'x'); }
-      // K1..K3 (báo hạ từng hiệp): 0 → 1 (người gửi bị hạ) hoặc 0 → 2 (người gửi tung đòn hạ), 2 → 1 được; 1 là cuối. Lần ghi có K đổi được miễn khoảng cách 12 giây (tối đa 6 lần/trận).
+      // K1..K3 (báo hạ từng hiệp): 0 → 1 (người gửi bị hạ) hoặc 0 → 2 (người gửi tung đòn hạ), 2 → 1 được; 1 là cuối. Lần ghi có K đổi hoặc X đổi (bỏ trận / báo đối thủ bỏ) được miễn khoảng cách tối thiểu (K tối đa 6 lần, X đúng 1 lần mỗi trận).
       function kOk(o, n) { return n == o || (o == 0 && (n == 1 || n == 2)) || (o == 2 && n == 1); }
       function sideOk(side) {
         let o = resource.data[side];
@@ -793,9 +829,9 @@ service cloud.firestore {
           && n.Rn >= o.Rn && n.Rn <= 3
           && (n.Z == 0 || n.Z == 1)
           && (n.X == o.X || (o.X == 0 && (n.X == 1
-            || (n.X == 2 && opp.Z == 0 && opp.X == 0 && request.time > opp.T + duration.value(36, 's')))))
+            || (n.X == 2 && opp.Z == 0 && opp.X == 0 && request.time > opp.T + duration.value(10, 's')))))
           && n.T == request.time
-          && (kChanged || request.time >= o.T + duration.value(12, 's'));
+          && (kChanged || n.X != o.X || request.time >= o.T + duration.value(2, 's'));
       }
 
       allow get: if inGrade() && (isLobbyId()

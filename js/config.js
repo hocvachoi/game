@@ -175,8 +175,9 @@ CONFIG.PVP = {
   CRYSTAL: { win: 1, starDiv: 10 },                            // Crystal khi thắng = floor(1 × (1 + sao/20)); thua = 0
   MAX_GOLD: 20000, MAX_CRYSTAL: 20,                            // [RULES] trần thưởng mỗi trận (validPvp)
   LOBBY_LOCK_SEC: 30, LOBBY_JOIN_MAX_SEC: 36, LOBBY_EXPIRE_SEC: 42,   // chờ 30s không hủy được; phòng chờ chỉ vào được khi tuổi < 36s; [RULES] ghi đè phòng cũ sau 40s
-  FLUSH_SEC: 15, MIN_FLUSH_GAP_SEC: 12,                        // [RULES] đồng bộ 15 giây/lần; Rules từ chối hai lần ghi cách nhau < 12 giây
-  IDLE_SEC: 30, IDLE_GRACE_SEC: 6,                             // [RULES] đối thủ im lặng > 36 giây (2 chu kỳ + dự phòng) mà chưa xong → bị xử thua
+  FLUSH_SEC: 3, MIN_FLUSH_GAP_SEC: 2,                          // V6.11 [RULES] mỗi ~3 giây ghi 1 lần (kiêm NHỊP TIM báo còn online); Rules từ chối hai lần ghi cách nhau < 2 giây (trừ lần báo hạ K / bỏ trận X)
+  IDLE_SEC: 10, IDLE_GRACE_SEC: 0,                             // V6.11 [RULES] đối thủ im lặng > 10 giây (≈ 3 nhịp liên tiếp) mà chưa xong → bị xử thua (trước đây 36 giây)
+  START_GRACE_SEC: 30,                                         // V6.11: 30 giây đầu trận chưa báo đối thủ im lặng (máy họ còn đang tải câu hỏi/hình)
   MAX_FLUSH_DAMAGE: 200000,                                    // [RULES] tổng sát thương cộng thêm tối đa mỗi lần gửi
   MIN_BATTLE_SEC: 30,                                          // [RULES] báo kết quả cách lúc bắt đầu ≥ 30 giây
   SETTLE_WAIT_SEC: 90, ORPHAN_MIN: 10, CACHE_SEC: 300          // chờ chốt tối đa 90s; trận bỏ dở > 10 phút tính thua; nhớ hồ sơ PvP 5 phút
@@ -402,4 +403,12 @@ CONFIG.dungeonRewardBonus = function (topFloor) {
 };
 CONFIG.dungeonStartFloor = function (best) {
   return Math.max(1, (best || 0) - this.GAME.DUNGEON.REENTRY_BACK);
+};
+
+// NHIỆM VỤ (js/quest.js). Mục [RULES] phải khớp firestore.rules (validRun/questStepOk, validQuestStart, validQuestClaim).
+CONFIG.QUEST = {
+  X_WEIGHTS: [20, 30, 30, 10, 10],   // tỉ lệ ra x = 1..5 (%)
+  MAX_ROLLS: 5,                      // số lần roll lại mỗi nhiệm vụ (chặn ở trình duyệt); xong nhiệm vụ thì làm mới
+  GOLD_BASE: 300, GOLD_STEP: 100, CRYSTAL_PER_X: 1,   // [RULES] Gold = 300 + 100 × (x² − x); Crystal = x
+  MIN_RATIO: 0.85                    // vượt ải tính nhiệm vụ khi trả lời đúng ≥ 85% (và hạ được quái)
 };

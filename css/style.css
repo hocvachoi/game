@@ -1055,3 +1055,18 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 .tile-flag.is-pick{background:var(--c-gold);color:var(--c-void)}
 @media (max-height:480px){.bulk-list{max-height:32vh}.qty-ctl .btn,.qty-input{height:30px;min-height:30px}.qty-ctl .btn{font-size:17px}.bulk-row{grid-template-columns:40px 1fr auto}.bulk-row .item-icon{width:40px;height:40px}}
 @media (max-width:520px){.bulk-row{grid-template-columns:40px 1fr}.bulk-row .qty-ctl{grid-column:1/-1}}
+
+/* [v6.13] Nhiệm vụ: nút cạnh ô troll ở góc bản đồ + thẻ nhiệm vụ */
+.map-corner{position:absolute;left:6px;top:6px;z-index:7;display:flex;align-items:center;gap:6px}
+.map-corner .map-troll{position:static}
+.map-quest{display:inline-flex;align-items:center;gap:4px;padding:1px 10px 1px 4px;font:700 clamp(13px,1.3vw,17px)/1.2 "VT323",var(--pixel),sans-serif;color:var(--c-void);background:linear-gradient(var(--c-gold-lt),var(--c-gold));border:3px solid var(--c-bronze);border-radius:999px;box-shadow:0 2px 0 var(--c-void);cursor:pointer}
+.map-quest img{width:clamp(20px,2.2vw,28px);height:auto;image-rendering:pixelated}
+.map-quest:hover{transform:scale(1.05)}
+.map-quest-badge{padding:0 6px;border-radius:999px;background:var(--c-void);color:var(--c-gold-lt)}
+.quest-card{text-align:center;align-items:center}
+.quest-head{display:flex;align-items:center;justify-content:center;gap:8px}
+.quest-ico{width:40px;height:auto;image-rendering:pixelated}
+.quest-title{font:700 clamp(26px,5vw,38px)/1.1 "VT323",var(--pixel),sans-serif}
+.quest-bar{width:100%;height:14px;border:3px solid var(--c-bronze);border-radius:999px;background:var(--c-void);overflow:hidden}
+.quest-bar i{display:block;height:100%;background:linear-gradient(var(--c-gold-lt),var(--c-gold))}
+.quest-count,.quest-note{margin:0;font-size:13px;opacity:.85}

@@ -16,10 +16,10 @@
 // ĐỒNG BỘ: mỗi người chỉ ghi trường của CHÍNH MÌNH (a hoặc b) trong tài liệu trận:
 //    { D1..D3 sát thương đã gây cộng dồn từng hiệp (DMG gây ra), S1..S3 HP tự mất ròng từng hiệp (DMG nhận: trả lời sai − hồi máu, có thể ÂM), K1..K3 báo hạ từng hiệp (0 | 1 = mình bị hạ | 2 = mình tung đòn hạ đối thủ), Q số câu đã trả lời,
 //      Rn hiệp đã bắt đầu gần nhất (1..3), Z 1 = đã đánh xong phần của mình, X (0 | 1 bỏ trận | 2 báo đối thủ bỏ), T giờ máy chủ }.
-//  - Mỗi chu kỳ FLUSH_SEC (15) giây: có thay đổi → 1 GHI (không thay đổi thì không ghi). Nhận dữ liệu đối thủ bằng onSnapshot: họ ghi 1 lần = mình đọc 1 lần (không ghi thì không đọc). Có người bị hạ → ghi NGAY (K), máy kia phát hoạt ảnh đòn kết liễu.
+//  - V6.11: mỗi chu kỳ FLUSH_SEC (3) giây → 1 GHI (có thay đổi) hoặc NHỊP TIM (không thay đổi; chỉ đổi T) cho tới khi mình đánh xong (Z = 1). Nhận dữ liệu đối thủ bằng onSnapshot: họ ghi 1 lần = mình đọc 1 lần (không ghi thì không đọc). Có người bị hạ → ghi NGAY (K), máy kia phát hoạt ảnh đòn kết liễu.
 //  - Sát thương đối thủ gửi tới được TRỪ THẲNG vào HP (không qua hiệu ứng nào của mình hay của đối thủ). HP mình = HP tối đa − D(đối thủ) − S(mình) khớp chính xác ở cả hai máy.
 //  - HP mình = HP tối đa − D(đối thủ) − S(mình); HP đối thủ = HP tối đa − D(mình) − S(đối thủ). D của đối thủ tăng → phát hoạt ảnh đối thủ tấn công rồi trừ HP.
-//  - Đối thủ không ghi quá IDLE_SEC + IDLE_GRACE_SEC giây (~36 giây = 2 chu kỳ + dự phòng mạng) mà chưa xong → báo X = 2 (Rules kiểm tra bằng giờ máy chủ) và thắng cả trận.
+//  - Đối thủ không ghi quá IDLE_SEC + IDLE_GRACE_SEC giây (10 giây ≈ 3 nhịp; 30 giây đầu trận được miễn vì máy họ còn đang tải) mà chưa xong → báo X = 2 (Rules kiểm tra bằng giờ máy chủ) và thắng cả trận.
 //  - Kết quả cuối tính từ DỮ LIỆU ĐÃ LƯU của hai bên; chỉ chốt khi dữ liệu hiệp liên quan của đối thủ đã cuối cùng (Rn/Z) hoặc chờ quá SETTLE_WAIT_SEC.
 //
 // ĐỌC/GHI mỗi học sinh/trận: mở hộp thoại 1 đọc (cache 5 phút) · vào/tạo phòng 1 đọc + 1–2 ghi (+2–3 đọc của Rules khi VÀO phòng) · người tạo phòng 1 đọc khi có người vào (onSnapshot)
@@ -303,19 +303,21 @@ const Pvp = {
       const koChanged = next.K.some((v, i) => v !== m.sent.K[i]);
       const gapOk = koChanged || Date.now() - m.lastWriteMs >= (C.MIN_FLUSH_GAP_SEC + 1) * 1000;
       let wrote = false;
-      if (this.keyOf(next) !== m.sentKey && gapOk && (next.X !== 2 || Date.now() >= m.claimBlockUntil)) {
+      const beat = !m.z && Date.now() - m.lastWriteMs >= C.FLUSH_SEC * 1000;   // V6.11: nhịp tim — ghi dù không đổi để đối thủ biết mình còn online
+      if ((this.keyOf(next) !== m.sentKey || beat) && gapOk && (next.X !== 2 || Date.now() >= m.claimBlockUntil)) {
         const claimWrite = next.X === 2 && m.sent.X !== 2;
         try {
           await m.ref.update({ [m.side]: { D1: next.D[0], D2: next.D[1], D3: next.D[2], S1: next.S[0], S2: next.S[1], S3: next.S[2], K1: next.K[0], K2: next.K[1], K3: next.K[2], Q: next.Q, Rn: next.Rn, Z: next.Z, X: next.X, T: FV.serverTimestamp() } });
           m.sent = next; m.sentKey = this.keyOf(next); m.lastWriteMs = Date.now(); m.offsetPending = true; wrote = true;
         } catch (e) {
-          if (claimWrite && e.code === 'permission-denied') { m.claim = false; m.claimBlockUntil = Date.now() + 20000; console.warn('PvP: báo đối thủ bỏ trận bị từ chối (chưa đủ thời gian).'); }
+          if (claimWrite && e.code === 'permission-denied') { m.claim = false; m.claimBlockUntil = Date.now() + 4000; console.warn('PvP: báo đối thủ bỏ trận bị từ chối (chưa đủ thời gian).'); }
           else throw e;
         }
       }
       m.dirty = this.keyOf(this.capped(this.vals())) !== m.sentKey;
       if (wrote && m.sent.X === 2 && !m.ended) { this.finishMatch(1, 'idle-win'); return; }
-      if (!m.live) {   // dự phòng khi listener không chạy: 1 lượt đọc mỗi chu kỳ như trước
+      if (!m.live && Date.now() - (m.lastPollMs || 0) >= 5000) {   // dự phòng khi listener không chạy: 1 lượt đọc mỗi 5 giây
+        m.lastPollMs = Date.now();
         const snap = await m.ref.get({ source: 'server' });
         if (this.m !== m) return;
         if (snap.exists) this.readDoc(snap.data());
@@ -350,7 +352,8 @@ const Pvp = {
     if (m.phase === 'fight') this.applySeen();
     // Đối thủ im lặng quá ~2 chu kỳ (+ dự phòng) mà chưa xong → báo bỏ trận ở lần ghi kế tiếp.
     const idleMs = (C.IDLE_SEC + C.IDLE_GRACE_SEC) * 1000;
-    if (!m.claim && m.seen.Z === 0 && m.seen.X === 0 && Date.now() + m.offset - m.seen.T > idleMs && Date.now() >= m.claimBlockUntil) m.claim = true;
+    const inGrace = Date.now() - m.startedAt < C.START_GRACE_SEC * 1000;   // máy đối thủ có thể còn đang tải
+    if (!m.claim && !inGrace && m.seen.Z === 0 && m.seen.X === 0 && Date.now() + m.offset - m.seen.T > idleMs && Date.now() >= m.claimBlockUntil) m.claim = true;
     if (m.phase === 'settling') this.trySettle();
   },
 
@@ -569,13 +572,20 @@ const Pvp = {
       let result = -1, kind = 'quit';
       if (m.phase === 'settling') { const out = this.outcome(m.results); if (out.over) { result = out.result; kind = 'normal'; } }   // đã đánh xong, chỉ chờ chốt: dùng kết quả cục bộ
       m.ended = true; m.quit = kind === 'quit';
-      if (m.quit && Date.now() - m.lastWriteMs >= (this.C().MIN_FLUSH_GAP_SEC + 1) * 1000) {
+      if (m.quit) {   // V6.11: báo bỏ trận NGAY (Rules miễn khoảng cách tối thiểu cho lần đổi X)
         const s = m.sent;
         m.ref.update({ [m.side]: { D1: s.D[0], D2: s.D[1], D3: s.D[2], S1: s.S[0], S2: s.S[1], S3: s.S[2], K1: s.K[0], K2: s.K[1], K3: s.K[2], Q: s.Q, Rn: s.Rn, Z: s.Z, X: 1, T: firebase.firestore.FieldValue.serverTimestamp() } }).catch(() => { /* đối thủ tự phát hiện im lặng */ });
       }
       this.report(result, kind).catch(e => console.warn('PvP leave report failed:', e));
     }
     this.cleanup();
+  },
+  // V6.11: đóng/tải lại tab giữa trận → báo X = 1 ngay nếu kịp (không bắt buộc: không kịp thì đối thủ thắng sau ~10 giây im lặng).
+  quitBeacon() {
+    const m = this.m; if (!m || m.ended || m.quit || m.phase === 'settling') return;
+    m.quit = true;
+    const s = m.sent;
+    try { m.ref.update({ [m.side]: { D1: s.D[0], D2: s.D[1], D3: s.D[2], S1: s.S[0], S2: s.S[1], S3: s.S[2], K1: s.K[0], K2: s.K[1], K3: s.K[2], Q: s.Q, Rn: s.Rn, Z: s.Z, X: 1, T: firebase.firestore.FieldValue.serverTimestamp() } }).catch(() => {}); } catch (e) { /* bỏ qua */ }
   },
   cleanup() {
     const m = this.m; if (m) { clearInterval(m.tick); m.tick = null; m.ended = true; if (m.unsub) { m.unsub(); m.unsub = null; } }
@@ -585,3 +595,4 @@ const Pvp = {
     Adventure.stopTimer(); Adventure.active = false; Adventure.guard.uncover();
   }
 };
+window.addEventListener('pagehide', () => { try { if (typeof Pvp !== 'undefined') Pvp.quitBeacon(); } catch (e) { /* bỏ qua */ } });
