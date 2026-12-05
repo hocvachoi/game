@@ -7,7 +7,7 @@
     "ATK": 20,
     "DEF": 5,
     "CRIT": 5,
-    "EXP_scale":[19,11,5,0.3]
+    "EXP_scale":[19,10,5,0.2]
   },
   "sprites": {
     "idle": {
