@@ -259,12 +259,13 @@ const Raid = {
     });
   },
   // V6.9: đặt MỤC TIÊU cho thanh HP; hpStep làm thanh tụt dần (ease) về mục tiêu thay vì nhảy bậc.
-  drawHp() {
+  // snap = true: thanh HP tụt NGAY về mục tiêu (dùng khi hiện số sát thương của đồng đội: máu mất đúng lúc thông báo hiện).
+  drawHp(snap) {
     const left = this.remaining();
     this.hpTarget = Math.min(this.maxHp, left + this.hold);   // trừ dần phần sát thương đồng đội chưa phát hiệu ứng
     if (this.hpView === null) this.hpView = this.hpTarget;
     const mine = $('#raid-mine'); if (mine) mine.textContent = `Sát thương của bạn: ${this.fmt(this.myTotal + this.pending)}`;
-    if (document.visibilityState !== 'visible') { this.hpView = this.hpTarget; this.paintHp(); return; }   // tab ẩn: rAF bị dừng, vẽ thẳng
+    if (snap || document.visibilityState !== 'visible') { this.hpView = this.hpTarget; this.paintHp(); return; }   // snap / tab ẩn (rAF bị dừng): vẽ thẳng
     if (!this.hpRaf) { this.hpLast = performance.now(); this.hpRaf = requestAnimationFrame(t => this.hpStep(t)); }
   },
   paintHp() { Stage.hp(this.hpView / this.maxHp, this.fmt(this.hpView), this.fmt(this.maxHp)); },
@@ -306,22 +307,33 @@ const Raid = {
   },
   // Chia `total` thành các phần ngẫu nhiên, mỗi phần gắn một nickname và hiện dạng số bay lên Boss, rải đều trong một chu kỳ.
   playOthers(total) {
-    this.clearFx();
+    this.settleFx();   // V6.11: phần của đợt trước chưa kịp hiện thì TRỪ HẾT vào HP trước khi nhận đợt mới (không bỏ sót, không dồn cục)
     const R = this.R(), n = Math.max(1, Math.min(24, Math.ceil(total / 300), total));
     const weights = Array.from({ length: n }, () => 0.4 + Math.random()), sum = weights.reduce((a, b) => a + b, 0);
     const parts = weights.map(w => Math.max(1, Math.floor(total * w / sum)));
     parts[parts.length - 1] += total - parts.reduce((a, b) => a + b, 0);   // đảm bảo tổng đúng bằng dữ liệu thật
     const pool = this.names.length ? this.names : ['Đồng đội'];
-    this.hold = total;
-    parts.forEach((part, i) => {
+    this.hold = total; this.drawHp(true);   // HP đã trừ hết phần của đợt trước; phần của đợt này được giữ lại, trừ dần cùng từng số hiện ra
+    this.fxPending = parts.map(part => ({ part, nick: pool[Math.floor(Math.random() * pool.length)], done: false }));
+    this.fxPending.forEach((p, i) => {
       const at = (i + Math.random() * 0.8) / n * this.cycleSec() * 900;   // rải trong ~90% chu kỳ
       this.fxTimers.push(setTimeout(() => {
-        if (!this.running) return;
-        this.hold = Math.max(0, this.hold - part);
-        this.spawnFloat(pool[Math.floor(Math.random() * pool.length)], part);
-        this.drawHp();
+        if (!this.running || p.done) return;
+        p.done = true;
+        this.hold = Math.max(0, this.hold - p.part);
+        this.spawnFloat(p.nick, p.part);
+        this.drawHp(true);   // máu mất NGAY khi số sát thương hiện
       }, at));
     });
+  },
+  // Kết thúc sớm đợt hiệu ứng đồng đội trước: hủy hẹn giờ, phần chưa hiện được TRỪ NGAY vào HP (hold = 0) và hiện nhanh tối đa 6 số.
+  settleFx() {
+    this.fxTimers.forEach(clearTimeout); this.fxTimers = [];
+    const rest = (this.fxPending || []).filter(p => !p.done);
+    rest.forEach(p => { p.done = true; });
+    this.hold = 0; this.fxPending = [];
+    rest.slice(0, 6).forEach((p, i) => this.fxTimers.push(setTimeout(() => { if (this.running) this.spawnFloat(p.nick, p.part); }, i * 120)));
+    this.drawHp(true);
   },
   // ----- V6.9: MÁY KHÁC HẠ BOSS → báo ngay (giống PvP). Nghe MỘT tài liệu nhỏ raids/<id>/signals/defeat: ~1 lượt đọc khi gắn + 1 lượt khi có tin, mỗi máy. -----
   listenDefeat() {
@@ -345,15 +357,15 @@ const Raid = {
     this.end('boss');   // kết thúc NGAY (không chờ hoạt ảnh); finish() gửi nốt sát thương rồi hiện kết quả
   },
   spawnFloat(nick, damage) {
-    // Gắn vào khối .enemy (đi theo Boss), z-index THẤP HƠN sprite Boss ⇒ chữ nằm phía sau Boss, nổi lên phía trên/sau lưng Boss, không đè giữa thân Boss.
+    // Gắn vào khối .enemy (đi theo Boss), z-index CAO HƠN sprite Boss (CSS .fx-float) ⇒ số sát thương của đồng đội hiện PHÍA TRƯỚC Boss, rải trên thân Boss.
     const host = document.querySelector('#screen-game .enemy') || document.getElementById('stage'); if (!host) return;
     const f = el('div', 'fx-float'); f.append(el('b', '', `−${this.fmt(damage)}`), el('small', '', nick));
-    f.style.left = `${50 + Math.random() * 42}%`; f.style.top = `${-22 + Math.random() * 30}%`;   // phía trên/sau lưng Boss, tránh chồng lên thân
+    f.style.left = `${22 + Math.random() * 56}%`; f.style.top = `${6 + Math.random() * 50}%`;   // rải trên thân Boss
     f.addEventListener('animationend', () => f.remove());
     setTimeout(() => f.remove(), 2000);
     host.append(f);
   },
-  clearFx() { this.fxTimers.forEach(clearTimeout); this.fxTimers = []; this.hold = 0; document.querySelectorAll('.fx-float').forEach(n => n.remove()); },
+  clearFx() { this.fxTimers.forEach(clearTimeout); this.fxTimers = []; this.fxPending = []; this.hold = 0; document.querySelectorAll('.fx-float').forEach(n => n.remove()); },
   // ----- KỸ NĂNG CUỐI: mỗi lần Boss mất thêm ULT_EVERY_PCT% HP tối đa → gây ULT_DAMAGE lên TẤT CẢ người chơi (xem CONFIG.RAID.ULT_*) -----
   // Số mốc đã qua: 0 (chưa mất đủ 25%), 1 (mất ≥25%), 2 (≥50%), 3 (≥75%); không có mốc cho 100% (Boss đã bị hạ).
   ultStage() {

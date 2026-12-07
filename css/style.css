@@ -496,7 +496,7 @@ select.bad,.slot.bad{border-color:var(--bad);background-color:rgba(147,42,42,.55
 .raid-top{position:absolute;z-index:7;top:44px;right:2vw;width:min(360px,70vw);max-height:60%;overflow:auto;padding:8px;background:rgba(14,10,8,.95);border:3px solid #c9a24a;border-radius:8px;color:#fff7dc}
 .raid-top-list{display:grid;gap:4px;margin:8px 0;text-align:left}
 #raid-counter{color:#ffb4a0}#raid-counter.is-low{color:#ff6a4a;font-weight:700}
-.fx-float{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;text-align:center;line-height:1;color:#ff7a5a;font:700 clamp(30px,3.8vw,56px)/1 "VT323",var(--pixel),sans-serif;letter-spacing:.5px;
+.fx-float{position:absolute;z-index:6;pointer-events:none;white-space:nowrap;text-align:center;line-height:1;color:#ff7a5a;font:700 clamp(30px,3.8vw,56px)/1 "VT323",var(--pixel),sans-serif;letter-spacing:.5px;
   text-shadow:2px 2px 0 var(--c-void),-2px 2px 0 var(--c-void),2px -2px 0 var(--c-void),-2px -2px 0 var(--c-void);animation:fx-float 1.5s ease-out forwards}
 .fx-float b{display:block;font-weight:700}
 .fx-float small{display:block;margin-top:2px;color:#ffd9a8;font:700 clamp(15px,1.7vw,22px)/1 "VT323",var(--pixel),sans-serif}
@@ -864,7 +864,7 @@ h1,.auth-kicker,.ribbon,.ui-ribbon h1{color:var(--c-gold-lt)}
 #screen-game .qwrap{width:57%;padding:0}
 #screen-game #quiz.quiz{width:calc(100% - 10px);margin:auto 5px;padding:5px;background:rgba(16,27,45,.35)}
 /* Boss Raid: sprite Boss và chiêu của Boss gấp đôi (Boss đứng sau thẻ câu hỏi và sau nhân vật). Tâm Boss giữ nguyên vị trí cũ. */
-#screen-game.is-raid .enemy{left:1.6%;width:min(48vw,84vh);max-width:48vw}   /* Boss ×1.5 (bình thường min(32vw,56vh)) */
+#screen-game.is-raid .enemy{left:calc(1.6% + 40px);width:min(48vw,84vh);max-width:48vw}   /* Boss ×1.5 (bình thường min(32vw,56vh)) */
 #screen-game.is-raid #skill-projectile.is-boss-skill{width:clamp(108px,18vw,216px)}
 #screen-game.is-raid .enemy .enemy-info{position:fixed;left:22px;top:90px;width:min(320px,30vw);margin:0;z-index:7}   /* sprite ×2 cao hơn khung: tên + HP Boss ghim dưới thanh trạng thái người chơi */
 @media (max-width:800px),(max-height:520px){#screen-game.is-raid .enemy .enemy-info{top:66px;left:12px}}
@@ -1070,3 +1070,9 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 .quest-bar{width:100%;height:14px;border:3px solid var(--c-bronze);border-radius:999px;background:var(--c-void);overflow:hidden}
 .quest-bar i{display:block;height:100%;background:linear-gradient(var(--c-gold-lt),var(--c-gold))}
 .quest-count,.quest-note{margin:0;font-size:13px;opacity:.85}
+
+/* [v6.15] Chấm đỏ nhắc việc: Nhiệm vụ, Quay số, Ranked, PvP */
+.map-action,.map-quest{position:relative}
+.red-dot{position:absolute;top:0;right:10%;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-shadow:0 0 0 1px #10131b;pointer-events:none;z-index:3}
+.map-quest .red-dot{top:-4px;right:-4px}
+.red-dot[hidden]{display:none}

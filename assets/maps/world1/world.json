@@ -16,10 +16,10 @@
   "dungeon_monsters": [ ["giant_slime","goblin","sky_soldier","dark_adam","dark_warlord","eclipse_god",
                         "mummy","valkyrie","killer_bat","devil_bird","bog_witch","centaur","bandits",
                         "undead_knight","statue","rebel_knight","ash_skeleton","mummy","valkyrie",
-                        "mad_jester","dragon_emperor","thunder_god","old_god","demon_king"], 
+                        "mad_jester","dragon_emperor","thunder_god","old_god","demon_king","trickster_god"], 
                         ["dark_warlord","eclipse_god","bog_witch","centaur","bandits","undead_knight",
                         "statue","rebel_knight","ash_skeleton","mummy","valkyrie","mad_jester","dragon_emperor",
-                        "thunder_god","old_god","demon_king"] ],
+                        "thunder_god","old_god","demon_king","trickster_god"] ],
   "stage_rewards": [
     { "EXP": 150, "GOLD": 75, "drops": [{ "itemId": "iron_sword", "chance": 0.1 },{ "itemId": "magic_wand", "chance": 0.1 },{ "itemId": "wooden_bow", "chance": 0.1 }] },
     { "EXP": 300, "GOLD": 100, "drops": [{ "itemId": "iron_armor", "chance": 0.1 }] },

@@ -3,10 +3,7 @@
   "attackStyle": "melee",
   "Type": "legendary",
   "Class":"Warrior",
-  "effects":{
-    "type": "Steallife",
-    "value": 15
-  },
+  "effects":[{"type": "steallife","value":15},{"type": "berserk","value":15}],
   "stats": {
     "HP": 3000,
     "ATK": 1300,

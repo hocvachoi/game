@@ -3,14 +3,11 @@
   "attackStyle": "melee",
   "Type": "legendary",
   "Class":"Warrior",
-  "effects":{
-    "type": "smite",
-    "value": 20
-  },
+  "effects":[{"type": "holyshield","value":20},{"type": "smite","value":100}],
   "stats": {
     "HP": 100000,
     "ATK": 2200,
-    "DEF": 600,
+    "DEF": 800,
     "CRIT": 10
   },
   "ANSWER_TIMEOUT_SEC": 60,

@@ -24,6 +24,10 @@
     {
       "key": "thunder_god",
       "file": "assets/raid/thunder_god.json"
+    },
+    {
+      "key": "trickster_god",
+      "file": "assets/raid/trickster_god.json"
     }
   ]
 }

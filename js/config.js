@@ -251,7 +251,7 @@ CONFIG.PORTRAIT_CROP_RIGHT = 50;
 
 CONFIG.RANK = {
   TOP: 10, REFRESH_SEC: 300,   // chỉ top 10 có hạng; mỗi học sinh tải mới tối đa 1 lần / 5 phút / tab (chỉ ở trình duyệt)
-  GRADE_BOARD_ENABLED: false,  // bảng KHỐI: tab vẫn hiện nhưng KHÔNG truy vấn Firestore; đặt true để mở lại khi đã biết mức tiêu hao đọc/ghi
+  GRADE_BOARD_ENABLED: true,   // V6.14: bảng KHỐI đã MỞ LẠI (top 10 mỗi tab, ≤ 10 lượt đọc, cache 5 phút/tab). Đặt false để tắt lại, tab vẫn hiện nhưng không truy vấn Firestore
   // Phạm vi bảng: 'room' = theo LỚP (vd 6/5), 'grade' = theo KHỐI. Mỗi bảng (phạm vi × tab: Ải, Hầm ngục 1, Hầm ngục 2) có phần thưởng riêng.
   // Thưởng cho TOP 10, chia bậc: hạng 1, hạng 2, hạng 3, hạng 4–10; mỗi bậc gồm Gold và Crystal (mặc định 100 Gold + 3/2/1/1 Crystal).
   // Đây chỉ để HIỂN THỊ trên bảng xếp hạng; số thật do giáo viên nhập ở trang admin khi chốt (giữ hai nơi khớp nhau).

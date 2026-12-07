@@ -5,7 +5,7 @@
 // Dữ liệu: leaderboards/<khối>/entries/<UID> = { Nickname, Room, LV, WeekStart, WeekClears, Dung1Week, Dung2Week, UpdatedAt, (tùy chọn) PrevWeekStart, PrevWeekClears, PrevDung1, PrevDung2 = điểm tuần trước }
 // (không có tên đăng nhập). Bản ghi chỉ được ghi CÙNG transaction nhận thưởng và chỉ khi có điểm thay đổi.
 // Chỉ TOP 10 được xếp hạng và nhận thưởng; người ngoài top 10 không có hạng (không có truy vấn đếm).
-// BẢNG KHỐI hiện TẮT truy vấn (CONFIG.RANK.GRADE_BOARD_ENABLED = false): tab vẫn hiển thị nhưng không đọc Firestore; bảng LỚP là bảng chính.
+// BẢNG KHỐI hiện MỞ (V6.14, CONFIG.RANK.GRADE_BOARD_ENABLED = true). Đặt false để tắt: tab vẫn hiển thị nhưng không đọc Firestore.
 //
 // ================= BẢNG TỔNG KẾT ĐỌC/GHI (Firestore) — bảng xếp hạng theo lớp =================
 //  HÀM                      ĐỌC                                   GHI      GHI CHÚ
@@ -15,7 +15,7 @@
 //  Player.runSave (rank)    0 (không đọc lại bản ghi của mình)    1        mỗi lượt làm điểm tuần thay đổi: 1 lượt ghi `set` cùng transaction với hồ sơ. Rules đọc hồ sơ
 //                                                                          bằng getAfter (+1 lượt đọc tính phí phía Rules, không phải do trình duyệt).
 //  Rank.afterRun(entry)     0                                     0        cập nhật bản sao ở máy + so điểm mới với người thứ 10 trong cache để quyết định có cần tải lại bảng không.
-//  Tab KHỐI (đang tắt)      0                                     0        không truy vấn; admin vẫn chốt thưởng khối bình thường (admin đọc toàn bộ bản ghi của khối).
+//  Tab KHỐI (đang mở)       ≤ 10 (limit 10) mỗi lần tải          0        giống bảng lớp nhưng không lọc Room; cache 5 phút/tab; khi tắt: không truy vấn; admin vẫn chốt thưởng khối bình thường (admin đọc toàn bộ bản ghi của khối).
 // Quy tắc: kiểm tra top 10 làm HOÀN TOÀN ở trình duyệt. Chưa lọt top 10 → chỉ ghi, giữ nguyên cache. Lọt/đổi chỗ trong top 10 → đánh dấu cache cũ để
 // lần mở bảng KẾ TIẾP tải mới đúng 1 lần (≤ 10 lượt đọc). Giới hạn 5 phút chỉ ở trình duyệt (Rules không giới hạn được số lần đọc).
 const Rank = {

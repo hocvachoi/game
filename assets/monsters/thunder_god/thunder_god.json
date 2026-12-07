@@ -3,10 +3,7 @@
   "attackStyle": "ranged",
   "Type": "Legendary",
   "Class":"Warrior",
-  "effects":{
-    "type": "Holyshield",
-    "value": 15
-  },
+  "effects":[{"type": "holyshield","value":15},{"type": "blessing","value":5}],
   "stats": {
     "HP": 5000,
     "ATK": 1300,

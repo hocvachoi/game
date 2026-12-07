@@ -1,0 +1,36 @@
+{
+  "name": "Sử giả tận thế",
+  "attackStyle": "ranged",
+  "Type": "legendary",
+  "Class":"Mage",
+  "effects": [{"type": "blessing","value": 8},{"type": "smite","value": 90}],
+  "stats": {
+    "HP": 75000,
+    "ATK": 2000,
+    "DEF": 800,
+    "CRIT": 10
+  },
+  "ANSWER_TIMEOUT_SEC": 60,
+  "sprites": {
+    "idle": {
+     "src": "assets/monsters/trickster_god/trickster_god_idle.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [0, 1, 2, 3, 4, 5]
+    },
+    "attack": {
+      "src": "assets/monsters/trickster_god/trickster_god_animation.png",
+      "frameW": 256,
+      "frameH": 202,
+      "frames": [3 ,4 , 5, 6, 7, 8, 9, 10, 11, 12]
+    },
+    "skill": {
+      "src": "assets/monsters/trickster_god/trickster_god_skill.png"
+    }
+  },
+  "castSkill": {
+    "frame": 9,
+    "origin": { "x": 0.4, "y": 0.42 },
+    "target": { "x": 0.72, "y": 0.42 }
+  }
+}

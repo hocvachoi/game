@@ -20,7 +20,7 @@
                         "mad_jester","dragon_emperor","thunder_god","old_god","demon_king"], 
                         ["dark_warlord","eclipse_god","bog_witch","centaur","bandits","undead_knight",
                         "statue","rebel_knight","ash_skeleton","mummy","valkyrie","mad_jester","dragon_emperor",
-                        "thunder_god","old_god","demon_king"] ],
+                        "thunder_god","old_god","demon_king","trickster_god"] ],
   "stage_rewards": [
     { "EXP": 150, "GOLD": 25, "drops": [{ "itemId": "iron_sword", "chance": 0.05 },{ "itemId": "magic_wand", "chance": 0.05 },{ "itemId": "wooden_bow", "chance": 0.05 }] },
     { "EXP": 300, "GOLD": 50, "drops": [{ "itemId": "iron_armor", "chance": 0.05 }] },

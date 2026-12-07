@@ -84,7 +84,7 @@ function renderMapPlayerInfo() {
   $('#map-gold').textContent = d.gold.toLocaleString('vi-VN');
   $('#map-gem').textContent = d.crystals.toLocaleString('vi-VN');
   drawMapPortrait();
-  if (typeof Quest !== 'undefined') Quest.refreshButton();
+  if (typeof Quest !== 'undefined') { Quest.refreshButton(); Dots.refresh(); }
 }
 
 // Avatar HUD = ảnh tĩnh assets/characters/<key>/avatar.png (không dùng khung idle của sprite).
