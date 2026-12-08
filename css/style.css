@@ -1168,3 +1168,4 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 /* Khung câu hỏi: không cho bôi đen/chọn/kéo để sao chép câu hỏi và đáp án (ô nhập vẫn gõ được) */
 #quiz,#quiz *:not(input):not(textarea),.quiz-shield{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #quiz img{-webkit-user-drag:none;user-drag:none}
+#quiz .chip,#quiz .chip *{-webkit-user-drag:element;cursor:grab}   /* ô ghép nối vẫn kéo được dù không chọn/bôi đen được */
