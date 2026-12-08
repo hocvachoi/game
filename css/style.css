@@ -864,7 +864,7 @@ h1,.auth-kicker,.ribbon,.ui-ribbon h1{color:var(--c-gold-lt)}
 #screen-game .qwrap{width:57%;padding:0}
 #screen-game #quiz.quiz{width:calc(100% - 10px);margin:auto 5px;padding:5px;background:rgba(16,27,45,.35)}
 /* Boss Raid: sprite Boss và chiêu của Boss gấp đôi (Boss đứng sau thẻ câu hỏi và sau nhân vật). Tâm Boss giữ nguyên vị trí cũ. */
-#screen-game.is-raid .enemy{left:calc(1.6% + 40px);width:min(48vw,84vh);max-width:48vw}   /* Boss ×1.5 (bình thường min(32vw,56vh)) */
+#screen-game.is-raid .enemy{left:calc(1.6% + 120px);width:min(48vw,84vh);max-width:48vw}   /* Boss ×1.5 (bình thường min(32vw,56vh)) */
 #screen-game.is-raid #skill-projectile.is-boss-skill{width:clamp(108px,18vw,216px)}
 #screen-game.is-raid .enemy .enemy-info{position:fixed;left:22px;top:90px;width:min(320px,30vw);margin:0;z-index:7}   /* sprite ×2 cao hơn khung: tên + HP Boss ghim dưới thanh trạng thái người chơi */
 @media (max-width:800px),(max-height:520px){#screen-game.is-raid .enemy .enemy-info{top:66px;left:12px}}
@@ -1076,3 +1076,95 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 .red-dot{position:absolute;top:0;right:10%;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-shadow:0 0 0 1px #10131b;pointer-events:none;z-index:3}
 .map-quest .red-dot{top:-4px;right:-4px}
 .red-dot[hidden]{display:none}
+
+
+/* [V7] ===== GIAO DIỆN RPG: BẢNG MÀU MỚI + KHUNG + BẢNG THÔNG BÁO (skill rpg-game-ui-designer) =====
+   Hướng thị giác: HIGH FANTASY pixel — xanh đêm sâu, vàng cổ, ánh sáng ma thuật xanh lam (chỉ dùng làm điểm nhấn).
+   Khối này nằm CUỐI file và chỉ GHI ĐÈ giao diện (màu, khung, thông báo). Không đổi tên class/id, không đổi bố cục màn chiến đấu, không đụng logic.
+   Muốn đổi màu cả game: sửa các biến --c-* và --v7-* ngay bên dưới. Muốn gỡ giao diện này: xóa toàn bộ khối [V7] (từ dòng này đến hết file).
+   Khung lớn có 4 góc ốp vàng (vẽ bằng background nhiều lớp, KHÔNG dùng pseudo-element nên không xung đột với class cũ); --v7-cl = độ dài góc ốp.
+   Thông báo: .ui-msg (Cửa hàng/Trang bị) = biển có huy hiệu, nổi đáy màn hình; .map-message = cuộn giấy da trên bản đồ;
+   .auth-status/.sheet-msg/.save-status = thanh trạng thái có vạch màu bên trái (xanh lam = thông tin, xanh lá = thành công, đỏ = lỗi). */
+:root{
+  --c-void:#04060f;--c-ink:#0b1128;--c-navy:#131c3d;--c-steel:#22305e;
+  --c-gold:#E0BB62;--c-gold-lt:#FFE49A;--c-bronze:#7c5b22;
+  --gold:#E0BB62;--gold-deep:#7c5b22;--line:#E0BB62;--edge:#04060f;--panel:rgba(11,17,40,.62);
+  --v7-parch:#ead9ab;--v7-parch-dk:#b79a58;--v7-ink:#2a1c0e;
+  --v7-glow:#5fd4ff;--v7-glow-soft:rgba(95,212,255,.32);--v7-ok:#6fe39a;--v7-bad:#ff6b6b;
+  --v7-cl:14px;
+  --v7-cg:linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt)),linear-gradient(var(--c-gold-lt),var(--c-gold-lt));
+  --v7-cs:var(--v7-cl) 3px,3px var(--v7-cl),var(--v7-cl) 3px,3px var(--v7-cl),var(--v7-cl) 3px,3px var(--v7-cl),var(--v7-cl) 3px,3px var(--v7-cl);
+  --v7-cp:left 3px top 3px,left 3px top 3px,right 3px top 3px,right 3px top 3px,left 3px bottom 3px,left 3px bottom 3px,right 3px bottom 3px,right 3px bottom 3px;
+  --v7-shadow:inset 0 0 0 2px var(--c-void),inset 0 0 0 3px rgba(124,91,34,.9),inset 0 0 26px rgba(0,0,0,.5),0 0 0 2px var(--c-void),4px 6px 0 rgba(2,4,10,.7);
+}
+@media (max-width:800px),(max-height:520px){:root{--v7-cl:10px}}
+
+/* ---- Khung lớn: viền vàng cổ + đường khắc đôi + 4 góc ốp vàng + nền đá xanh đêm ---- */
+.card,.modal .card,#reward-dialog .card,.ui-frame,.stage-bar,.item-tip,.sheet-card,.story-box,.celebrate-card,.raid-top,.quiz,.quiz-shield{
+  --v7-base:linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%);
+  background-image:var(--v7-cg),var(--v7-base);
+  background-size:var(--v7-cs),auto;background-position:var(--v7-cp),0 0;background-repeat:no-repeat;
+  border-width:3px;border-style:solid;border-color:var(--c-gold);border-radius:3px;box-shadow:var(--v7-shadow)}
+.card,.modal .card,#reward-dialog .card,.raid-top{background-color:rgba(11,17,40,.9)}
+.ui-frame,.sheet-card,.story-box,.celebrate-card,.stage-bar,.quiz-shield{background-color:var(--c-ink);--v7-base:linear-gradient(180deg,rgba(255,255,255,.06),transparent 30%,rgba(0,0,0,.25))}
+.item-tip{background-color:var(--c-void);border-color:var(--q,var(--c-bronze));box-shadow:inset 0 0 0 2px var(--c-void),0 6px 0 rgba(0,0,0,.5),0 0 14px -3px var(--q,transparent)}
+.sheet-card{border-color:var(--q,var(--c-gold));border-width:4px}
+.quiz-shield{background-color:rgba(4,6,15,.95)}
+.card:before,.quiz:before{inset:7px;border-color:rgba(255,228,154,.14);border-radius:2px}
+/* Thẻ câu hỏi trong trận: GIỮ nguyên độ trong suốt đã chốt (35%), chỉ đổi tông màu */
+#screen-game #quiz.quiz{background-color:rgba(11,17,40,.35);border-color:var(--c-gold);box-shadow:inset 0 0 0 2px rgba(4,6,15,.7),inset 0 0 0 3px rgba(124,91,34,.8),0 0 0 2px rgba(4,6,15,.6),4px 6px 0 rgba(2,4,10,.45)}
+#screen-game .quiz{border-color:var(--c-gold)}
+
+/* ---- Khung phụ: bảng nội dung, HUD, thanh nhỏ (không ốp góc để khỏi rối) ---- */
+.ui-panel{border:2px solid var(--c-bronze);border-radius:3px;background:linear-gradient(180deg,rgba(34,48,94,.35),rgba(4,6,15,.6));box-shadow:inset 0 0 0 2px rgba(4,6,15,.8),inset 0 0 0 3px rgba(224,187,98,.18)}
+.ui-frame{border-radius:5px;padding:10px}
+.ui-top{background:linear-gradient(180deg,#1b2858,var(--c-ink));border:2px solid var(--c-bronze);border-bottom-color:var(--c-gold);border-radius:3px;box-shadow:inset 0 0 0 2px rgba(4,6,15,.7)}
+.ui-level,.level-badge{border:3px solid var(--c-gold);box-shadow:0 0 0 2px var(--c-void),0 0 0 4px var(--c-bronze),inset 0 0 8px rgba(0,0,0,.6)}
+.ui-ribbon{border-bottom:0;background:linear-gradient(90deg,transparent,rgba(224,187,98,.28),transparent) center bottom/100% 2px no-repeat}
+.ui-ribbon h1{text-shadow:0 2px 0 #000,0 0 12px var(--v7-glow-soft)}
+.ui-ribbon h1:before,.ui-ribbon h1:after{content:"";display:inline-block;width:8px;height:8px;margin:0 14px;vertical-align:middle;background:var(--c-gold-lt);transform:rotate(45deg);box-shadow:0 0 0 2px var(--c-bronze)}
+.ribbon{border-bottom:0;border-left:5px solid var(--c-gold);padding:3px 14px 3px 10px;background:linear-gradient(90deg,rgba(124,91,34,.6),transparent);color:var(--c-gold-lt)}
+#screen-game .player-hud,.raid-bar,#screen-levels .map-avatar{background:linear-gradient(180deg,rgba(27,40,88,.92),rgba(4,6,15,.94));border:2px solid var(--c-gold);border-radius:4px;box-shadow:inset 0 0 0 2px var(--c-void),inset 0 0 0 3px rgba(124,91,34,.8),3px 4px 0 rgba(2,4,10,.65);color:var(--c-gold-lt)}
+.map-rail{background:linear-gradient(180deg,rgba(19,28,61,.55),rgba(4,6,15,.55));border:2px solid var(--c-bronze);border-radius:4px;box-shadow:inset 0 0 0 2px rgba(4,6,15,.7)}
+.tip-head{padding-bottom:3px;border-bottom:1px solid var(--q,var(--c-bronze))}
+.tab{border-radius:4px 4px 0 0}
+.shop-item,.tile,.rank-row,.char-stats,.item-action,.item-detail{border-radius:3px}
+.reward-row{border-bottom-color:var(--c-bronze)}
+
+/* ---- Nền mờ phía sau hộp thoại: tối dần ra mép (vignette) ---- */
+.modal,.sheet-backdrop{background:radial-gradient(ellipse at center,rgba(4,6,15,.7),rgba(4,6,15,.88))}
+.celebrate{background:radial-gradient(ellipse at center,rgba(4,6,15,.62),rgba(4,6,15,.85))}
+.modal:not([hidden]) .card,.sheet-card{animation:v7-pop .18s ease-out}
+@keyframes v7-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:800px){.sheet-card{border-radius:6px 6px 0 0;border-bottom-width:0}}
+
+/* ---- THÔNG BÁO 1: biển hiệu nổi ở đáy màn hình (#shop-msg, #equip-msg) — huy hiệu tròn bên trái, đổi màu theo trạng thái ---- */
+.ui-msg{--st:var(--v7-glow);min-width:min(300px,88vw);max-width:min(620px,92vw);bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:9px 20px 9px 58px;text-align:left;font-size:20px;line-height:1.2;color:#eaf6ff;
+  background:linear-gradient(180deg,#1b2858,var(--c-void));border:3px solid var(--c-gold);border-left:6px solid var(--st);border-radius:3px;
+  box-shadow:inset 0 0 0 2px var(--c-void),inset 0 0 0 3px rgba(124,91,34,.8),0 0 0 2px var(--c-void),0 6px 0 rgba(2,4,10,.7),0 0 16px -4px var(--st);animation:v7-toast .22s cubic-bezier(.2,.8,.2,1)}
+.ui-msg:before{content:"i";position:absolute;left:12px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;font:700 22px/1 var(--pixel);color:var(--c-void);background:radial-gradient(circle at 35% 30%,#fff,var(--st) 70%);border:2px solid var(--c-void);border-radius:50%;box-shadow:0 0 0 2px var(--c-gold)}
+.ui-msg.is-success{--st:var(--v7-ok);color:#d9ffe6}.ui-msg.is-success:before{content:"\2713"}
+.ui-msg.is-error{--st:var(--v7-bad);color:#ffd9d9;border-color:var(--c-gold)}.ui-msg.is-error:before{content:"!"}
+@keyframes v7-toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---- THÔNG BÁO 2: cuộn giấy da trên bản đồ (#msg) — chữ mực tối trên giấy sáng, tương phản cao ---- */
+.map-message{top:2.5%;max-width:84%;padding:5px 26px;font:21px/1.2 var(--pixel);text-align:center;color:var(--v7-ink);
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(110,76,20,.38)),var(--v7-parch);border:3px solid var(--c-bronze);border-radius:2px;
+  box-shadow:inset 0 0 0 2px rgba(183,154,88,.75),0 4px 0 rgba(2,4,10,.7)}
+.map-message:before,.map-message:after{content:"";position:absolute;top:-5px;bottom:-5px;width:12px;background:linear-gradient(90deg,#8a6a2e,var(--v7-parch-dk) 50%,#6a4e1e);border:2px solid var(--c-void);border-radius:3px}
+.map-message:before{left:-10px}.map-message:after{right:-10px}
+
+/* ---- THÔNG BÁO 3: thanh trạng thái trong hộp thoại/đăng nhập/kết quả — vạch màu bên trái ---- */
+.auth-status:not(:empty),.sheet-msg:not(:empty),.save-status:not(:empty){--st:var(--v7-glow);padding:6px 10px 6px 12px;background:rgba(4,6,15,.55);border:2px solid var(--c-bronze);border-left:5px solid var(--st);border-radius:2px;color:#d8ecff}
+.auth-status.is-success,.sheet-msg.is-ok,.save-status.is-success{--st:var(--v7-ok);color:#d9ffe6;background:rgba(18,60,38,.4)}
+.auth-status.is-error,.sheet-msg.is-error,.save-status.is-error{--st:var(--v7-bad);color:#ffd2d2;background:rgba(80,18,24,.45)}
+
+/* ---- THÔNG BÁO 4: biểu ngữ chiêu cuối Boss — giữ vị trí/hiệu ứng cũ, đổi sang khung huyết-vàng ---- */
+.raid-ult{background:linear-gradient(180deg,#7a1424,#2a0610);border:4px solid var(--c-gold-lt);border-radius:3px;box-shadow:inset 0 0 0 2px var(--c-void),0 0 0 3px var(--c-void),0 0 28px 6px rgba(255,59,48,.6)}
+
+@media (prefers-reduced-motion:reduce){.ui-msg,.modal .card,.sheet-card{animation:none}}
+/* [/V7] */
+
+/* Khung câu hỏi: không cho bôi đen/chọn/kéo để sao chép câu hỏi và đáp án (ô nhập vẫn gõ được) */
+#quiz,#quiz *:not(input):not(textarea),.quiz-shield{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#quiz img{-webkit-user-drag:none;user-drag:none}

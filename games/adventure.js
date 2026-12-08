@@ -14,6 +14,8 @@ const Adventure = {
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.cover(); });
       window.addEventListener('blur', () => this.cover());
       $('#quiz-shield-btn').onclick = () => { if (document.hasFocus() && !document.hidden) this.uncover(); };
+      // Chặn chọn/sao chép/kéo/menu chuột phải trong khung câu hỏi (ô nhập vẫn dùng được)
+      ['selectstart', 'copy', 'cut', 'contextmenu', 'dragstart'].forEach(ev => $('#quiz').addEventListener(ev, e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); }));
     },
     cover() {
       if (!Adventure.active || this.mute) return;
