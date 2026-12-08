@@ -148,7 +148,7 @@ service cloud.firestore {
       // NHIỆM VỤ (js/quest.js; [RULES] khớp CONFIG.QUEST): hồ sơ có Quest = { s: id ải, x: 1..5 lần, d: đã vượt }.
       //  - Tiến trình (nằm trong lần ghi thưởng ải validRun): d tăng đúng 1, s/x giữ nguyên, d ≤ x, và ải vừa ghi progress đúng là ải s.
       //  - Nhận nhiệm vụ (validQuestStart): chỉ ghi Quest mới khi chưa có, d = 0.
-      //  - Nhận thưởng (validQuestClaim): d ≥ x, xóa Quest, Gold + 300 + 100 × (x² − x), Crystal + x. Rules KHÔNG biết đã vượt ải thật hay chưa (trình duyệt tự báo): chống gian lận mức cơ bản.
+      //  - Nhận thưởng (validQuestClaim): d ≥ x, xóa Quest, Gold + 500 + 200 × (x² − x), Crystal + x. Rules KHÔNG biết đã vượt ải thật hay chưa (trình duyệt tự báo): chống gian lận mức cơ bản.
       function questStepOk() {
         let n = request.resource.data;
         let o = resource.data;
@@ -177,7 +177,7 @@ service cloud.firestore {
           && changed().hasAll(['Golds', 'Crystals', 'Quest'])
           && !('Quest' in n)
           && q.x is int && q.x >= 1 && q.x <= 5 && q.d >= q.x
-          && n.Golds == o.Golds + 300 + 100 * (q.x * q.x - q.x)
+          && n.Golds == o.Golds + 500 + 200 * (q.x * q.x - q.x)
           && n.get('Crystals', 0) == o.get('Crystals', 0) + q.x;
       }
       function validRun() {

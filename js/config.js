@@ -409,6 +409,6 @@ CONFIG.dungeonStartFloor = function (best) {
 CONFIG.QUEST = {
   X_WEIGHTS: [20, 30, 30, 10, 10],   // tỉ lệ ra x = 1..5 (%)
   MAX_ROLLS: 5,                      // số lần roll lại mỗi nhiệm vụ (chặn ở trình duyệt); xong nhiệm vụ thì làm mới
-  GOLD_BASE: 300, GOLD_STEP: 100, CRYSTAL_PER_X: 1,   // [RULES] Gold = 300 + 100 × (x² − x); Crystal = x
+  GOLD_BASE: 500, GOLD_STEP: 200, CRYSTAL_PER_X: 1,   // [RULES] Gold = 500 + 200 × (x² − x); Crystal = x
   MIN_RATIO: 0.85                    // vượt ải tính nhiệm vụ khi trả lời đúng ≥ 85% (và hạ được quái)
 };

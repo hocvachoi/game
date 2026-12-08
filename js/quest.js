@@ -1,7 +1,7 @@
 // NHIỆM VỤ (V6.13) — nút ở góc trên-trái bản đồ, cạnh ô "+666 💎". Icon: assets/ui/quest.png.
 // LUẬT (CONFIG.QUEST trong js/config.js; mục [RULES] khớp firestore.rules → validRun/validQuestStart/validQuestClaim):
 //  - Nhiệm vụ = vượt MỘT ải chỉ định (random trong các ải đã mở của khối, kể cả ải đã vượt) x lần, x = 1..5 (tỉ lệ 20-30-30-10-10).
-//    Thưởng = 300 + 100 × (x² − x) Gold + x Crystal. "Vượt ải" = hạ quái và trả lời đúng ≥ 85% (Player.finishRun).
+//    Thưởng = 500 + 200 × (x² − x) Gold + x Crystal. "Vượt ải" = hạ quái và trả lời đúng ≥ 85% (Player.finishRun).
 //  - ROLL LẠI: tối đa 5 lần mỗi nhiệm vụ, xử lý TRÊN TRÌNH DUYỆT (localStorage theo UID: số lần đã roll + nhiệm vụ đang đề xuất, tải lại trang không roll lại miễn phí).
 //    Đã NHẬN nhiệm vụ thì không roll được. Nhận thưởng xong thì số lần roll được làm mới (5). Không giới hạn số nhiệm vụ nhận.
 //  - LƯU TRỮ (hồ sơ học sinh, trường Quest = { s: id ải, x: số lần, d: đã vượt }): nhận nhiệm vụ = 1 GHI; tiến trình d + 1 được GỘP vào lần ghi thưởng ải sẵn có
