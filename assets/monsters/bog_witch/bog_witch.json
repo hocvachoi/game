@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "uncommon",
   "Class": "Mage",
-  "effects":{
+  "effect":{
     "type": "smite",
     "value":15
   },

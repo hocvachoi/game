@@ -3,7 +3,7 @@
   "attackStyle": "melee",
   "Type": "legendary",
   "Class":"Warrior",
-"effects":[{"type": "berserk","value":20},{"type": "smite","value":80}],
+"effect":[{"type": "berserk","value":20},{"type": "smite","value":80}],
   "stats": {
     "HP": 60000,
     "ATK": 1900,

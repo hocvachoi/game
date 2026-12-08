@@ -3,8 +3,8 @@
   "attackStyle": "melee",
   "Type": "epic",
   "Class":"Warrior",
-  "effects":{
-    "type": "berseak",
+  "effect":{
+    "type": "berserk",
     "value":10
   },
   "stats": {

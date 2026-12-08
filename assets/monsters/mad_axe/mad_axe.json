@@ -3,7 +3,7 @@
   "attackStyle": "melee",
   "Type": "normal",
   "Class":"Warrior",
-  "effects":{
+  "effect":{
     "type": "berserk",
     "value":5
   },

@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "legendary",
   "Class":"Mage",
-  "effects": [{"type": "blessing","value": 8},{"type": "smite","value": 90}],
+  "effect": [{"type": "blessing","value": 8},{"type": "smite","value": 90}],
   "stats": {
     "HP": 75000,
     "ATK": 2000,

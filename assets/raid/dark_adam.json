@@ -3,7 +3,7 @@
   "attackStyle": "melee",
   "Type": "normal",
   "Class":"Warrior",
-  "effects":[{"type": "thorns","value":150},{"type": "smite","value":80}],
+  "effect":[{"type": "thorns","value":150},{"type": "smite","value":80}],
   "stats": {
     "HP": 75000,
     "ATK": 1800,

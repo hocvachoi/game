@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "Legendary",
   "Class":"Warrior",
-  "effects":[{"type": "ambush","value":50},{"type": "smite","value":80}],
+  "effect":[{"type": "ambush","value":50},{"type": "smite","value":80}],
   "stats": {
     "HP": 75000,
     "ATK": 1700,

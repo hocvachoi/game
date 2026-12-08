@@ -3,7 +3,7 @@
   "attackStyle": "melee",
   "Type": "epic",
   "Class":"Warrior",
-  "effects":{
+  "effect":{
     "type": "Blessing",
     "value":5
   },

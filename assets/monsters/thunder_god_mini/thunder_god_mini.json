@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "rare",
   "Class":"Warrior",
-  "effects":{
+  "effect":{
     "type": "Holyshield",
     "value": 15
   },

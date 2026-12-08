@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "epic",
   "Class":"Mage",
-  "effects":{
+  "effect":{
     "type": "smite",
     "value":15
   },

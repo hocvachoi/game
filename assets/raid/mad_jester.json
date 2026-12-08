@@ -10,7 +10,7 @@
     "DEF": 800,
     "CRIT": 15
   },
-  "effects":[{"type": "pierce","value":30},{"type": "smite","value":80}],
+  "effect":[{"type": "pierce","value":30},{"type": "smite","value":80}],
   "ANSWER_TIMEOUT_SEC": 45,
   "sprites": {
     "idle": {

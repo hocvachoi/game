@@ -3,7 +3,7 @@
   "attackStyle": "melee",
   "Type": "uncommon",
   "Class":"Warrior",
-  "effects":{
+  "effect":{
     "type": "Burn",
     "value": 30
   },

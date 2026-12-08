@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "rare",
   "Class":"archer",
-  "effects":{
+  "effect":{
     "type": "ambush",
     "value":30
   },

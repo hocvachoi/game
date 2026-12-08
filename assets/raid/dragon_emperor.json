@@ -3,7 +3,7 @@
   "attackStyle": "ranged",
   "Type": "legendary",
   "Class": "Mage",
-  "effects":[{"type": "smite","value":80},{"type": "burn","value":150}],
+  "effect":[{"type": "smite","value":80},{"type": "burn","value":150}],
   "stats": {
     "HP": 100000,
     "ATK": 2300,
