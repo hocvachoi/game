@@ -518,7 +518,7 @@ const Pvp = {
     if (A.quizCtl) A.quizCtl.end({ pvpOver: true });
     const box = $('#quiz');
     const why = { 'opp-quit': 'Đối thủ đã bỏ trận.', 'idle-win': 'Đối thủ không phản hồi nên bạn thắng cả trận.', 'idle-lose': 'Bạn không phản hồi quá lâu nên bị xử thua.', normal: '' }[kind] || '';
-    const div = el('div', 'result'), status = el('p', 'save-status', 'Đang ghi kết quả…'), again = el('button', 'btn', 'PvP'), back = el('button', 'btn ghost', 'Về bản đồ');
+    const div = el('div', 'result'), status = el('p', 'save-status', 'Đang ghi kết quả…'), again = el('button', 'btn', 'Đấu solo'), back = el('button', 'btn ghost', 'Về bản đồ');
     again.type = back.type = 'button';
     again.onclick = () => { this.cleanup(); renderLevels(); this.open(); };
     back.onclick = () => { this.cleanup(); renderLevels(); };

@@ -592,9 +592,6 @@ h1,.auth-kicker,.ribbon,.ui-ribbon h1{color:var(--c-gold-lt)}
 #screen-levels .levels-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(168px,21vw,260px);gap:clamp(8px,1vw,16px);align-items:start;max-width:1700px;margin:0 auto}
 #screen-levels .map-col{display:grid;justify-items:center;min-width:0}
 #screen-levels .world-map{justify-self:center;width:min(100%,calc((100dvh - 3vh - 8px) * var(--ar)))}
-#screen-levels .map-purpose-note{width:min(100%,calc((100dvh - 3vh - 8px) * var(--ar)));margin:0px 0 0;padding:6px 12px;box-sizing:border-box;text-align:center;color:var(--c-gold-lt);background:rgba(8,15,27,.88);border:2px solid var(--c-bronze);border-radius:6px;font-size:clamp(12px,2.3vw,16px);line-height:1.35}
-#screen-levels .map-purpose-note strong{color:#fff4a8}
-#screen-levels .map-purpose-note {font: size 40px;}
 #screen-levels .map-rail{display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 3vh);overflow-y:auto;padding:6px;scrollbar-width:thin;scrollbar-color:var(--c-gold) var(--c-ink);
   background:linear-gradient(var(--c-navy),var(--c-ink));border:3px solid var(--c-gold);box-shadow:inset 0 0 0 2px var(--c-bronze),0 5px 0 var(--c-void)}
 #screen-levels .map-hud{position:static;max-width:none;width:100%;display:flex;flex-direction:column;gap:6px;font:clamp(15px,1.6vw,20px)/1.1 var(--pixel);color:var(--ink)}
@@ -1172,3 +1169,26 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 #quiz,#quiz *:not(input):not(textarea),.quiz-shield{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #quiz img{-webkit-user-drag:none;user-drag:none}
 #quiz .chip,#quiz .chip *{-webkit-user-drag:element;cursor:grab}   /* ô ghép nối vẫn kéo được dù không chọn/bôi đen được */
+
+
+/* [V7] ===== THÔNG BÁO GIỮA MÀN HÌNH (js/notice.js) + GỢI Ý ẢI + CHIP EXP NHIỆM VỤ ===== */
+.notice{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(4,6,15,.7),rgba(4,6,15,.9))}
+.notice[hidden]{display:none}
+.notice-card{--st:var(--v7-glow);position:relative;width:min(460px,94vw);padding:22px 22px 16px;text-align:center;color:var(--c-ink-text,#eaf6ff);
+  background:linear-gradient(180deg,#1b2858,var(--c-ink));border:3px solid var(--c-gold);border-top:6px solid var(--st);border-radius:4px;
+  box-shadow:inset 0 0 0 2px var(--c-void),inset 0 0 0 3px rgba(124,91,34,.9),0 0 0 2px var(--c-void),4px 8px 0 rgba(2,4,10,.7),0 0 24px -6px var(--st);animation:v7-pop .18s ease-out}
+.notice.is-danger .notice-card{--st:var(--v7-bad)}
+.notice-text{margin:0 0 16px;font-size:22px;line-height:1.3;color:#eaf6ff;white-space:pre-line;overflow-wrap:anywhere}
+.notice-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.notice-actions .btn{min-width:120px;min-height:44px}
+.reward-exp-ico{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:4px;font:700 11px/1 var(--pixel);color:var(--c-void);background:radial-gradient(circle at 35% 30%,#fff,var(--v7-glow) 75%);border:2px solid var(--c-void);border-radius:50%}
+/* Gợi ý trên bản đồ: ải đã mở khóa chưa vượt nhấp nháy mạnh + bong bóng lời nhắc */
+.map-stage.is-hint{animation:v7-hint-ring 1s ease-in-out infinite}
+.map-hint{position:absolute;left:50%;bottom:calc(100% + 12px);z-index:5;padding:5px 10px;white-space:nowrap;font:20px/1.1 var(--pixel);color:var(--c-ink-text,#2a1c0e);pointer-events:none;
+  background:var(--v7-parch);border:3px solid var(--c-bronze);border-radius:3px;box-shadow:inset 0 0 0 2px rgba(183,154,88,.75),0 3px 0 rgba(2,4,10,.7);transform:translateX(-50%);animation:v7-hint-bob 1s ease-in-out infinite}
+.map-hint:after{content:"";position:absolute;left:50%;top:100%;width:10px;height:10px;margin:-6px 0 0 -5px;background:var(--v7-parch);border:3px solid var(--c-bronze);border-top:0;border-left:0;transform:rotate(45deg)}
+.map-stage.is-selected .map-hint,.map-stage:hover .map-hint{opacity:0}
+@keyframes v7-hint-ring{0%,100%{box-shadow:0 0 0 0 rgba(255,228,154,.9)}50%{box-shadow:0 0 0 12px rgba(255,228,154,0)}}
+@keyframes v7-hint-bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
+@media (prefers-reduced-motion:reduce){.map-stage.is-hint,.map-hint,.notice-card{animation:none}}
+/* [/V7-notice] */

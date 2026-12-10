@@ -245,7 +245,7 @@ const Ranked = {
     A.stopTimer(); A.active = false; A.guard.uncover();
     if (A.combat) A.combat.finished = true;
     const win = this.won && !res.playerDefeated, name = this.opp.N;
-    const div = el('div', 'result'), status = el('p', 'save-status', win ? 'Đang ghi điểm…' : ''), again = el('button', 'btn', 'Ranked'), back = el('button', 'btn ghost', 'Về bản đồ');
+    const div = el('div', 'result'), status = el('p', 'save-status', win ? 'Đang ghi điểm…' : ''), again = el('button', 'btn', 'Đấu xếp hạng'), back = el('button', 'btn ghost', 'Về bản đồ');
     again.onclick = () => { renderLevels(); this.open(); }; back.onclick = () => renderLevels();
     div.append(el('h1', '', win ? 'CHIẾN THẮNG RANKED!' : 'BẠN ĐÃ THUA'),
       el('p', '', win ? `Bạn đã hạ ${name} (bản chụp). Điểm được cộng sau đây.` : `${name} đã thắng lượt này. Thua không bị trừ điểm, nhưng vẫn tính vào số trận trong ngày (còn ${this.leftToday()} trận).`),

@@ -25,7 +25,7 @@
 // Chữ nổi "Chí mạng" / "Đột kích" / "Thánh thuẫn" / "Hồi phục" hiện ngay tại nhân vật kích hoạt (Stage.popup).
 const Effects = {
   SMITE_HP_RATIO: 0.25, SMITE_MAX: 2000,
-  ALIAS: { recovery: 'blessing' },
+  ALIAS: { recovery: 'blessing', berseak: 'berserk' },   // berseak = lỗi chính tả trong giant_frost.json
   key(type) { const k = String(type || '').toLowerCase().replace(/[^a-z]/g, ''); return this.ALIAS[k] || k; },
   // Chuẩn hóa trường effect: {type,value} | [{type,value}, ...] | rỗng → mảng.
   list(effect) { return (Array.isArray(effect) ? effect : effect ? [effect] : []).filter(e => e && e.type); },
@@ -69,9 +69,10 @@ const Effects = {
   },
   // ----- Hiệu ứng của QUÁI: trường "effect" trong <key>.json, dạng {type, value} hoặc mảng [{type, value}, ...]; dùng chung bảng hiệu ứng với trang bị -----
   mTotal(mon, name) {
-    if (!mon || !mon.effect) return 0;
+    const src = mon && (mon.effect || mon.effects);   // JSON quái dùng "effects" (số nhiều); vẫn hỗ trợ "effect" cũ
+    if (!src) return 0;
     const want = this.key(name);
-    return this.list(mon.effect).reduce((sum, e) => {
+    return this.list(src).reduce((sum, e) => {
       const v = Number(e.value);
       return this.key(e.type) === want && Number.isFinite(v) ? sum + v : sum;
     }, 0);

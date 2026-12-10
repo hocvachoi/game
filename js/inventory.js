@@ -70,13 +70,13 @@ const Inventory = {
   tag: 'all',       // bộ lọc kho đồ: 'all' hoặc id ô (weapon/armor/helmet/accessory)
   timer: null,
   SLOT_ICON: { weapon: '⚔️', armor: '🛡️', helmet: '⛑️', accessory: '💍' },
-  STAT_NAMES: { HP: 'HP', ATK: 'ATK', DEF: 'DEF', CRIT: 'CRIT' },
+  STAT_NAMES: { HP: 'Máu', ATK: 'Công', DEF: 'Thủ', CRIT: 'Chí mạng' },
 
   // ----- hàm dùng chung -----
   slotName(id) { return (CONFIG.SLOTS.find(s => s.id === id) || {}).name || id; },
   statParts(it) {
     return Object.entries(it.bonus).filter(([k, v]) => Number(v) !== 0 && k in this.STAT_NAMES)
-      .map(([k, v]) => `${v > 0 ? '+' : ''}${v}${k === 'CRIT' ? '%' : ''} ${k}`);
+      .map(([k, v]) => `${v > 0 ? '+' : ''}${v}${k === 'CRIT' ? '%' : ''} ${this.STAT_NAMES[k]}`);
   },
   bonusText(it) { return it.power ? this.statParts(it).join(' · ') : 'Chỉ trang trí'; },
   // Một hiệu ứng {type, value} → chuỗi hiển thị.
@@ -196,7 +196,7 @@ const Inventory = {
   bind() {
     if (this.bound) return;
     this.bound = true;
-    $('#f-char').onchange = event => {
+    $('#f-char').onchange = async event => {
       const select = event.target, key = select.value;
       if (key === CONFIG.character().key) return;
       if (CONFIG.classPrefix(CONFIG.character().key) !== CONFIG.classPrefix(key) && Player.classCooldownLeft() > 0) {   // đổi NGHỀ bị giới hạn 1 lần/ngày
@@ -204,9 +204,9 @@ const Inventory = {
         select.value = CONFIG.character().key;
         return;
       }
-      if (Player.classChangeResets(key) && !window.confirm('Đổi sang nghề khác sẽ THÁO toàn bộ trang bị đang mặc (vật phẩm vẫn còn trong kho). Tiếp tục?')) {
-        select.value = CONFIG.character().key;
-        return;
+      if (Player.classChangeResets(key)) {   // thông báo giữa màn hình (Notice) thay cho window.confirm
+        const proceed = await Notice.confirm('Đổi sang nghề khác sẽ THÁO toàn bộ trang bị đang mặc (vật phẩm vẫn còn trong kho). Tiếp tục?', { ok: 'Đổi nghề', cancel: 'Hủy', danger: true });
+        if (!proceed) { select.value = CONFIG.character().key; return; }
       }
       Ui.act('equip-msg', () => Player.setCharacter(key), 'Đã đổi nhân vật.', () => this.render())
         .then(() => { select.value = CONFIG.character().key; });
@@ -243,7 +243,7 @@ const Inventory = {
     const s = Player.stats(), base = char.statsAt(d.level), stats = $('#equip-stats');
     stats.replaceChildren(...['HP', 'ATK', 'DEF', 'CRIT'].map(k => {
       const extra = Math.round((s[k] - base[k]) * 10) / 10, row = el('div', 'stat');
-      row.append(el('span', 'stat-k', k), el('b', '', k === 'CRIT' ? `${s[k]}%` : String(s[k])));
+      row.append(el('span', 'stat-k', Inventory.STAT_NAMES[k]), el('b', '', k === 'CRIT' ? `${s[k]}%` : String(s[k])));
       if (extra) row.append(el('em', extra > 0 ? 'plus' : 'minus', `${extra > 0 ? '+' : ''}${extra}`));
       return row;
     }));

@@ -295,24 +295,25 @@ CONFIG.STACK_MAX = 10;
 // Phí quay: lượt đầu trong ngày COST_BASE Gold, mỗi lượt sau +COST_STEP (đổi trong wheel.json → "cost"); MAX_COST là trần phí [RULES: Gold giảm tối đa 2000 mỗi lượt quay].
 CONFIG.WHEEL = { SPINS_PER_DAY: 5, MAX_GOLD: 5000, MAX_CRYSTAL: 10, MIN_GAP_SEC: 3, COST_BASE: 500, COST_STEP: 100, MAX_COST: 2000 };
 // Giá BÁN cho NPC của vật phẩm CHỈ RƠI (không ghi giá, không mua được trong Cửa hàng): theo phẩm chất, tính bằng Crystal (không có Gold).
-CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 2, legendary: 4, divine: 15 };
+CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 4, legendary: 7, divine: 50 };   // Crystal khi bán món CHỈ RƠI (V7: epic 4 | legendary 5000G + 7 | divine 15000G + 50)
+CONFIG.DROP_ONLY_SELL_GOLD = { epic: 0, legendary: 5000, divine: 15000 };   // Gold kèm theo khi bán món CHỈ RƠI (Rules validSell cho phép tới 50000 Gold và 50 Crystal mỗi bản)
 // Giới hạn thời gian chơi mỗi ngày (giờ Việt Nam), đếm ở trình duyệt (js/playtime.js).
 CONFIG.PLAYTIME = { LIMIT_SEC: 90 * 60, WARN_SEC: 600, IDLE_SEC: 120 };
 CONFIG.SELL_RATIO = 0.5;
 CONFIG.BURN_MAX_STACKS = 10;   // Thiêu đốt: tối đa 10 tầng
 CONFIG.EFFECTS = {
   burn: { name: 'Thiêu đốt', text: x => `Mỗi đòn tấn công tích 1 tầng (tối đa 10), mỗi tầng gây thêm ${x} sát thương; mất hết tầng khi bị tấn công` },
-  pierce: { name: 'Xuyên giáp', text: x => `Bỏ qua ${x}% DEF của kẻ địch` },
-  blessing: { name: 'Ban phước', text: x => `Hồi ${x}% HP tối đa mỗi lượt` },
+  pierce: { name: 'Xuyên giáp', text: x => `Bỏ qua ${x}% Thủ của kẻ địch` },
+  blessing: { name: 'Ban phước', text: x => `Hồi ${x}% Máu tối đa mỗi lượt` },
   steallife: { name: 'Đoạt huyết', text: x => `Hồi HP bằng ${x}% sát thương đã gây ra` },
   thorns: { name: 'Gai góc', text: x => `Gây ${x} sát thương khi bị tấn công` },
   ambush: { name: 'Đột kích', text: x => `Tăng ${x}% sát thương khi chí mạng` },
   holyshield: { name: 'Thánh thuẫn', text: x => `${x}% sát thương nhận vào bằng 0` },
   sturdy: { name: 'Cường tráng', text: x => `Giảm ${x}% sát thương khi bị chí mạng` },
-  smite: { name: 'Trừng phạt', text: x => `${x}% gây thêm sát thương bằng 25% HP kẻ địch (tối đa 2500)` },
-  berserk: { name: 'Cuồng chiến', text: x => `Mỗi 10% HP đã mất tăng ${x}% sát thương gây ra` },
+  smite: { name: 'Trừng phạt', text: x => `${x}% gây thêm sát thương bằng 25% Máu kẻ địch (tối đa 2500)` },
+  berserk: { name: 'Cuồng chiến', text: x => `Mỗi 10% Máu đã mất tăng ${x}% sát thương gây ra` },
   // V6.5 — chỉ phẩm chất Thần thánh: holylight {type, stat, value} = tăng value cho chỉ số `stat` (HP/ATK/DEF/CRIT) MỖI CẤP người chơi; holyaura (mốc bộ đồ) = hào quang vàng (chỉ hình ảnh)
-  holylight: { name: 'Thánh quang', text: (x, e) => { const st = String((e && e.stat) || 'ATK').toUpperCase(); return `Tăng ${x}${st === 'CRIT' ? '%' : ''} ${st} mỗi cấp độ người chơi`; } },
+  holylight: { name: 'Thánh quang', text: (x, e) => { const st = String((e && e.stat) || 'ATK').toUpperCase(); const names = { HP: 'Máu', ATK: 'Công', DEF: 'Thủ', CRIT: 'Chí mạng' }; return `Tăng ${x}${st === 'CRIT' ? '%' : ''} ${names[st] || st} mỗi cấp độ người chơi`; } },
   holyaura: { name: 'Hào quang thánh quang', text: () => 'Hào quang thần thánh' }
 };
 CONFIG.EFFECT_NAMES = { recovery: 'Hồi phục', reducedmg: 'Giảm sát thương nhận', increasedmg: 'Tăng sát thương gây ra', steallife: 'Hút máu', lucky: 'May mắn' };
@@ -409,6 +410,7 @@ CONFIG.dungeonStartFloor = function (best) {
 CONFIG.QUEST = {
   X_WEIGHTS: [20, 30, 30, 10, 10],   // tỉ lệ ra x = 1..5 (%)
   MAX_ROLLS: 5,                      // số lần roll lại mỗi nhiệm vụ (chặn ở trình duyệt); xong nhiệm vụ thì làm mới
-  GOLD_BASE: 500, GOLD_STEP: 200, CRYSTAL_PER_X: 1,   // [RULES] Gold = 500 + 200 × (x² − x); Crystal = x
+  GOLD_BASE: 300, GOLD_STEP: 100, CRYSTAL_PER_X: 1,   // [RULES] Gold = 300 + 100 × (x² − x); Crystal = x
+  EXP_BASE: 1000, EXP_STEP: 500,     // [RULES] EXP = 1000 + 500 × (x² − x) (V7); lên cấp thì nhận thêm Crystal mốc 100 cấp như phần thưởng ải
   MIN_RATIO: 0.85                    // vượt ải tính nhiệm vụ khi trả lời đúng ≥ 85% (và hạ được quái)
 };

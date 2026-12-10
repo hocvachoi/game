@@ -1,7 +1,7 @@
 // NHIỆM VỤ (V6.13) — nút ở góc trên-trái bản đồ, cạnh ô "+666 💎". Icon: assets/ui/quest.png.
 // LUẬT (CONFIG.QUEST trong js/config.js; mục [RULES] khớp firestore.rules → validRun/validQuestStart/validQuestClaim):
 //  - Nhiệm vụ = vượt MỘT ải chỉ định (random trong các ải đã mở của khối, kể cả ải đã vượt) x lần, x = 1..5 (tỉ lệ 20-30-30-10-10).
-//    Thưởng = 500 + 200 × (x² − x) Gold + x Crystal. "Vượt ải" = hạ quái và trả lời đúng ≥ 85% (Player.finishRun).
+//    Thưởng = 300 + 100 × (x² − x) Gold + x Crystal + 1000 + 500 × (x² − x) EXP (V7). "Vượt ải" = hạ quái và trả lời đúng ≥ 85% (Player.finishRun).
 //  - ROLL LẠI: tối đa 5 lần mỗi nhiệm vụ, xử lý TRÊN TRÌNH DUYỆT (localStorage theo UID: số lần đã roll + nhiệm vụ đang đề xuất, tải lại trang không roll lại miễn phí).
 //    Đã NHẬN nhiệm vụ thì không roll được. Nhận thưởng xong thì số lần roll được làm mới (5). Không giới hạn số nhiệm vụ nhận.
 //  - LƯU TRỮ (hồ sơ học sinh, trường Quest = { s: id ải, x: số lần, d: đã vượt }): nhận nhiệm vụ = 1 GHI; tiến trình d + 1 được GỘP vào lần ghi thưởng ải sẵn có
@@ -13,7 +13,7 @@ const Quest = {
   load(name, fb) { try { const v = localStorage.getItem(this.k(name)); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
   save(name, v) { try { localStorage.setItem(this.k(name), JSON.stringify(v)); } catch (e) { /* bỏ qua */ } },
   drop(name) { try { localStorage.removeItem(this.k(name)); } catch (e) { /* bỏ qua */ } },
-  reward(x) { const C = this.C(); return { gold: C.GOLD_BASE + C.GOLD_STEP * (x * x - x), crystals: C.CRYSTAL_PER_X * x }; },
+  reward(x) { const C = this.C(); return { gold: C.GOLD_BASE + C.GOLD_STEP * (x * x - x), crystals: C.CRYSTAL_PER_X * x, exp: C.EXP_BASE + C.EXP_STEP * (x * x - x) }; },
   active() { const q = Player.data && Player.data.quest; return q || null; },
   rollsLeft() { return Math.max(0, this.C().MAX_ROLLS - (Number(this.load('used', 0)) || 0)); },
   stages() {
@@ -63,8 +63,10 @@ const Quest = {
     head.append(icon, el('b', 'quest-title', 'Nhiệm vụ'));
     const rewardRow = x => {
       const r = this.reward(x), row = el('div', 'reward-list');
-      [['assets/ui/gold.png', `+${r.gold.toLocaleString('vi-VN')} Gold`], ['assets/ui/crystal.png', `+${r.crystals} Crystal`]].forEach(([src, text]) => {
-        const c = el('span', 'reward-chip'), i = new Image(); i.src = src; i.alt = ''; i.className = 'reward-ico'; c.append(i, el('b', '', text)); row.append(c);
+      [['assets/ui/gold.png', `+${r.gold.toLocaleString('vi-VN')} Gold`], ['assets/ui/crystal.png', `+${r.crystals} Crystal`], [null, `+${r.exp.toLocaleString('vi-VN')} EXP`]].forEach(([src, text]) => {
+        const c = el('span', 'reward-chip');
+        if (src) { const i = new Image(); i.src = src; i.alt = ''; i.className = 'reward-ico'; c.append(i); } else c.append(el('b', 'reward-exp-ico', 'XP'));
+        c.append(el('b', '', text)); row.append(c);
       });
       return row;
     };
@@ -108,15 +110,20 @@ const Quest = {
     this.busy = true; this.render('Đang nhận thưởng…');
     try {
       const r = this.reward(q.x);
+      let levelUp = 0;
       await Player.tx(cur => {
         const c = cur.Quest;
         if (!c || typeof c.s !== 'string' || !(c.d >= c.x)) throw new Error('Nhiệm vụ chưa hoàn thành.');
-        const rr = this.reward(c.x);
-        return { fields: { Golds: (cur.Golds || 0) + rr.gold, Crystals: (cur.Crystals || 0) + rr.crystals, Quest: firebase.firestore.FieldValue.delete() } };   // 1 GHI
+        const rr = this.reward(c.x), G = CONFIG.GAME;
+        const exp = (cur.EXP || 0) + rr.exp, oldLv = Player.levelOf(cur.EXP || 0), newLv = Player.levelOf(exp);
+        const ps = Math.floor(oldLv / G.LEVEL_CRYSTAL_STEP), cs = Math.floor(newLv / G.LEVEL_CRYSTAL_STEP);   // thưởng Crystal mốc cấp (khớp Rules levelBonusCrystals)
+        const bonus = cs > ps ? G.LEVEL_CRYSTALS_PER_STEP * (cs * (cs + 1) - ps * (ps + 1)) / 2 : 0;
+        levelUp = newLv > oldLv ? newLv : 0;
+        return { fields: { Golds: (cur.Golds || 0) + rr.gold, Crystals: (cur.Crystals || 0) + rr.crystals + bonus, EXP: exp, LV: newLv, Quest: firebase.firestore.FieldValue.delete() } };   // 1 GHI
       });
       this.drop('offer'); this.save('used', 0);   // nhiệm vụ xong: làm mới lượt roll
       this.busy = false; this.refreshButton(); renderMapPlayerInfo();
-      this.render(`Đã nhận +${r.gold.toLocaleString('vi-VN')} Gold và +${r.crystals} Crystal!`);
+      this.render(`Đã nhận +${r.gold.toLocaleString('vi-VN')} Gold, +${r.crystals} Crystal và +${r.exp.toLocaleString('vi-VN')} EXP!${levelUp ? ` LÊN CẤP ${levelUp}!` : ''}`);
     } catch (e) { this.busy = false; this.render(e.message || 'Không nhận được thưởng.'); }
   }
 };

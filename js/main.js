@@ -301,22 +301,22 @@ $('#equip-go-shop').onclick = () => { Shop.msg(''); Shop.open(); };
 ['shop', 'equip', 'rank'].forEach(name => { $(`#${name}-back`).onclick = () => renderLevels(); });
 $('#rank-refresh').onclick = () => Rank.refresh();
 
-$('#dungeon-exit').onclick = () => {   // Thoát hầm ngục: lưu các tầng đã vượt (khác "Về bản đồ" = bỏ lượt, không lưu)
+$('#dungeon-exit').onclick = async () => {   // Thoát hầm ngục: lưu các tầng đã vượt (khác "Về bản đồ" = bỏ lượt, không lưu)
   Adventure.guard.mute = true;
-  const ok = window.confirm('Thoát hầm ngục? Các tầng đã vượt trong lượt này vẫn được lưu và nhận thưởng.');
+  const ok = await Notice.confirm('Thoát hầm ngục? Các tầng đã vượt trong lượt này vẫn được lưu và nhận thưởng.', { ok: 'Thoát', cancel: 'Ở lại' });   // thông báo giữa màn hình thay cho window.confirm
   setTimeout(() => { Adventure.guard.mute = false; }, 300);
   if (ok) Adventure.exitDungeon();
 };
-$('#game-back').onclick = () => {
-  Adventure.guard.mute = true;   // hộp thoại xác nhận làm cửa sổ mất focus: không coi là rời trang
+$('#game-back').onclick = async () => {
+  Adventure.guard.mute = true;   // giữ nguyên: tránh tấm che chống tra cứu bật lên khi đang hỏi xác nhận
   const raid = Raid.running || Raid.waiting;   // đang đánh Boss hoặc đang ở phòng chờ
-  const leave = !Adventure.active || window.confirm(raid
+  const leave = !Adventure.active || await Notice.confirm(raid
     ? 'Rời Boss Raid? Sát thương đã gây vẫn được gửi lên bảng.'
     : (Adventure.level && Adventure.level.kind === 'pvp')
       ? 'Rời trận PvP? Bạn sẽ bị tính là THUA (−1 sao, không nhận Vàng) và đối thủ thắng.'
     : (Adventure.level && Adventure.level.kind === 'ranked')
       ? 'Rời trận Ranked? Trận này đã tính vào số trận hôm nay và bạn sẽ bị tính là thua (không mất điểm).'
-      : 'Rời ải? Kết quả lượt chơi hiện tại sẽ không được lưu.');
+      : 'Rời ải? Kết quả lượt chơi hiện tại sẽ không được lưu.', { ok: 'Rời đi', cancel: 'Ở lại', danger: true });
   setTimeout(() => { Adventure.guard.mute = false; }, 300);
   if (!leave) return;
   if (raid) Raid.leave();

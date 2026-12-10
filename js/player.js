@@ -36,9 +36,9 @@ const Player = {
     return rest;
   },
   count(id) { return (this.data && this.data.stock && this.data.stock[id]) || 0; },
-  // Món thường: SELL_RATIO × giá mua (làm tròn lên). Món CHỈ RƠI (dropOnly): giá cố định bằng Crystal theo phẩm chất (CONFIG.DROP_ONLY_SELL_CRYSTALS).
+  // Món thường: SELL_RATIO × giá mua (làm tròn lên). Món CHỈ RƠI (dropOnly): giá cố định theo phẩm chất (CONFIG.DROP_ONLY_SELL_GOLD + CONFIG.DROP_ONLY_SELL_CRYSTALS).
   sellPrice(it) {
-    if (it.dropOnly) return { gold: 0, gem: CONFIG.DROP_ONLY_SELL_CRYSTALS[String(it.quality || '').toLowerCase()] || 0 };
+    if (it.dropOnly) { const q = String(it.quality || '').toLowerCase(); return { gold: (CONFIG.DROP_ONLY_SELL_GOLD && CONFIG.DROP_ONLY_SELL_GOLD[q]) || 0, gem: CONFIG.DROP_ONLY_SELL_CRYSTALS[q] || 0 }; }
     return { gold: Math.ceil(it.price * CONFIG.SELL_RATIO), gem: Math.ceil(it.gemPrice * CONFIG.SELL_RATIO) };
   },
   // ----- Crystal đã dùng cho Gợi ý/Hồi HP: lưu localStorage NGAY mỗi lần dùng, trừ trên Firestore khi kết thúc lượt hoặc đăng nhập lại (không ghi Firestore mỗi lần bấm) -----

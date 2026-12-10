@@ -48,6 +48,7 @@ const WorldMap = {
   render() {
     const layer = $('#map-stages');
     layer.replaceChildren();
+    const hint = this.world.stages.find(s => this.state(s) === 'unlocked');   // ải đã mở khóa nhưng CHƯA vượt đầu tiên → nhấp nháy + lời nhắc
     this.all().forEach(stage => {
       const state = this.state(stage);
       const b = document.createElement('button');
@@ -60,6 +61,12 @@ const WorldMap = {
       b.title = `${stage.name} — ${this.stateLabel(state)}`;
       b.dataset.id = stage.id;
       b.append(this.element('span', 'stage-number', stage.kind === 'dungeon' ? 'H' + stage.index : String(stage.index)));
+      if (stage === hint) {
+        b.classList.add('is-hint');
+        const tip = this.element('span', 'map-hint', 'Ở đây có nhiều vàng nè!');
+        tip.setAttribute('aria-hidden', 'true');
+        b.append(tip);
+      }
       b.onclick = () => this.select(this.selected === stage ? null : stage);
       layer.append(b);
     });
