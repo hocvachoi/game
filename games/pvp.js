@@ -106,7 +106,7 @@ const Pvp = {
       if (!questions.length) throw new Error('Chưa có câu hỏi trong hầm ngục của khối này.');
       this.world = world; this.questions = questions;
       if (this.leftToday() <= 0) throw new Error('Hôm nay bạn đã đủ số trận PvP.');
-      const got = await this.lobbyTx();
+      const got = await this.lobbyTxRetry();
       if (got.role === 'b') await this.beginMatch(got.R, 'b', got.opp);
       else this.hostWait(got.R);
     } catch (e) {
@@ -114,6 +114,21 @@ const Pvp = {
       this.setStatus(e.code === 'permission-denied' ? 'Máy chủ từ chối ghép trận (rules chưa cập nhật hoặc thao tác quá nhanh).' : (e.message || 'Không ghép được trận.'), true);
       $('#pvp-close').disabled = false; $('#pvp-find').disabled = false;
     } finally { this.busy = false; }
+  },
+  // V7: nhiều người cùng bấm "Tìm trận" một lúc (điển hình: hai bên cùng bấm ngay sau trận 1) → Rules kiểm tra phòng chờ tại thời điểm GHI nên từ chối lần ghi đến sau
+  // (permission-denied) thay vì để transaction tự thử lại. Gặp lỗi này thì đọc lại phòng chờ rồi thử lại vài lần (chờ ngẫu nhiên để hai bên không đụng nhau nữa).
+  async lobbyTxRetry() {
+    let last;
+    for (let i = 0; i < 6; i++) {
+      try { return await this.lobbyTx(); } catch (e) {
+        last = e;
+        if (e.code !== 'permission-denied') throw e;
+        console.warn('PvP: phòng chờ vừa bị người khác thay đổi, thử lại lần ' + (i + 1));
+        this.setStatus('Đang ghép trận…');
+        await this.sleep(300 + Math.random() * 700 + i * 250);
+      }
+    }
+    throw last;
   },
   // 1 transaction trên phòng chờ của khối: có phòng còn hạn của người khác → vào (tạo tài liệu trận + xóa phòng chờ cùng lúc); không thì tự tạo phòng chờ.
   lobbyTx() {
@@ -518,7 +533,7 @@ const Pvp = {
     if (A.quizCtl) A.quizCtl.end({ pvpOver: true });
     const box = $('#quiz');
     const why = { 'opp-quit': 'Đối thủ đã bỏ trận.', 'idle-win': 'Đối thủ không phản hồi nên bạn thắng cả trận.', 'idle-lose': 'Bạn không phản hồi quá lâu nên bị xử thua.', normal: '' }[kind] || '';
-    const div = el('div', 'result'), status = el('p', 'save-status', 'Đang ghi kết quả…'), again = el('button', 'btn', 'Đấu solo'), back = el('button', 'btn ghost', 'Về bản đồ');
+    const div = el('div', 'result'), status = el('p', 'save-status', 'Đang ghi kết quả…'), again = el('button', 'btn', 'PvP'), back = el('button', 'btn ghost', 'Về bản đồ');
     again.type = back.type = 'button';
     again.onclick = () => { this.cleanup(); renderLevels(); this.open(); };
     back.onclick = () => { this.cleanup(); renderLevels(); };
