@@ -77,6 +77,7 @@ CONFIG.loadWorlds = function () {
       world.name = data.name.trim();
       world.stages = world.stages.slice(0, stageTotal);   // bỏ các ải không có nút trên bản đồ
       world.stageNodes = data.stage_nodes;
+      world.notices = Array.isArray(data.stage_notices) ? data.stage_notices.map(t => (typeof t === 'string' ? t.trim().slice(0, 80) : '')) : [];
       world.dungeonNodes = data.dungeon_nodes;
       // Tên ải/hầm ngục tùy chỉnh (tùy chọn): world.json "stage_names" / "dungeon_names" — mảng chuỗi theo thứ tự ải; để trống "" hoặc bỏ qua thì dùng "Ải N".
       const customName = (list, index) => (Array.isArray(list) && typeof list[index] === 'string' ? list[index].trim().slice(0, 40) : '');
@@ -164,6 +165,15 @@ CONFIG.GAME = {
     stage: { minCorrectRatio: 0.85, amount: 1 },
     dungeon: { fromMadness: true }   // Crystal hầm ngục chỉ từ quái Điên loạn (GAME.DUNGEON.MADNESS.CRYSTALS mỗi con)
   }
+};
+
+// LUYỆN TẬP (nút trên nút "Vượt ải" ở mỗi ải; games/adventure.js): giữ thứ tự câu, trả lời sai thì làm lại câu đó tới khi đủ số lần đúng.
+// Không tính vượt ải, không nhiệm vụ/xếp hạng/cốt truyện, không Crystal thưởng ải, không rớt trang bị.
+CONFIG.PRACTICE = {
+  REWARD_RATE: 0.85,      // Gold và EXP = 85% mức của Vượt ải
+  NEED_FIRST: 1,          // câu đúng ngay lần đầu: cần 1 lần đúng (đổi thành 2 nếu muốn MỌI câu phải đúng 2 lần)
+  NEED_AFTER_WRONG: 2,    // đã trả lời sai: cần đúng 2 lần LIÊN TIẾP mới sang câu kế (sai nữa thì đếm lại)
+  REVIVE_SEC: 2           // bị quái hạ: hồi sinh đầy HP sau bấy nhiêu giây, làm tiếp (không kết thúc lượt)
 };
 
 // V6.1 PvP (games/pvp.js). Mục [RULES] phải khớp firestore.rules (match /pvp/... và /pvprank/...; validPvp ở hồ sơ học sinh).

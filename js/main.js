@@ -62,7 +62,7 @@ function renderLevels() {
   $('#map-error').hidden = Boolean(world);
   $('#world-map').hidden = !world;
   if (world) {
-    WorldMap.open(world, stage => Adventure.start(stage, world));
+    WorldMap.open(world, (stage, opts) => Adventure.start(stage, world, opts));
   } else {
     $('#map-error').textContent = `Không xác định được khối 6, 7, 8 hoặc 9 từ hồ sơ lớp "${cls}". Hãy liên hệ giáo viên.`;
     $('#world-progress').textContent = '';

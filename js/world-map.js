@@ -48,6 +48,7 @@ const WorldMap = {
   render() {
     const layer = $('#map-stages');
     layer.replaceChildren();
+    const notices = this.world.notices || [];   // thông báo nổi trên ải (world.json "stage_notices")
     const hint = this.world.stages.find(s => this.state(s) === 'unlocked');   // ải đã mở khóa nhưng CHƯA vượt đầu tiên → nhấp nháy + lời nhắc
     this.all().forEach(stage => {
       const state = this.state(stage);
@@ -61,7 +62,13 @@ const WorldMap = {
       b.title = `${stage.name} — ${this.stateLabel(state)}`;
       b.dataset.id = stage.id;
       b.append(this.element('span', 'stage-number', stage.kind === 'dungeon' ? 'H' + stage.index : String(stage.index)));
-      if (stage === hint) {
+      const notice = stage.kind === 'stage' ? notices[stage.index - 1] : '';
+      if (notice) {
+        b.classList.add('has-notice');
+        b.append(this.element('span', 'map-notice' + (stage.x < 18 ? ' is-left' : ''), notice));
+        b.setAttribute('aria-label', `${stage.name} — ${this.stateLabel(state)} — ${notice}`);
+      }
+      if (stage === hint && !notice) {
         b.classList.add('is-hint');
         const tip = this.element('span', 'map-hint', 'Ở đây có nhiều vàng nè!');
         tip.setAttribute('aria-hidden', 'true');
@@ -72,7 +79,8 @@ const WorldMap = {
     });
     const done = this.world.stages.filter(s => this.hasQuestions(s) && this.passed(s)).length;
     $('#world-progress').textContent = `${done}/${this.world.stages.filter(s => this.hasQuestions(s)).length} ải đã hoàn thành`;
-    this.select(null);
+    // Vừa luyện tập xong: mở sẵn thanh của ải đó để thấy nút "Vượt ải" đang phát sáng.
+    this.select(this.world.stages.find(s => s.id === Adventure.nudge && !this.passed(s)) || null);
   },
 
   select(stage) {
@@ -94,7 +102,7 @@ const WorldMap = {
     if (progress) {
       lines.push(this.element('span', 'stage-best', stage.kind === 'dungeon'
         ? `Tầng cao nhất: ${progress.best} · vào lại từ tầng ${CONFIG.dungeonStartFloor(progress.best)} · đã chơi ${progress.tries} lần`
-        : `Tốt nhất: ${progress.best}% · đã chơi ${progress.tries} lần`));
+        : [progress.tries ? `Tốt nhất: ${progress.best}% · đã chơi ${progress.tries} lần` : '', progress.prac ? `đã luyện ${progress.prac} lần` : ''].filter(Boolean).join(' · ')));
     }
     const drops = this.dropList(stage);
     if (drops) lines.push(drops);
@@ -109,10 +117,18 @@ const WorldMap = {
     body.append(...lines);
     const actions = this.element('div', 'stage-bar-actions');
     if (state !== 'locked') {
-      const start = this.element('button', 'btn stage-start', state === 'completed' ? 'Thách đấu lại' : 'Vào ải');
+      const isStage = stage.kind === 'stage';
+      const start = this.element('button', 'btn stage-start', isStage ? 'Vượt ải' : state === 'completed' ? 'Thách đấu lại' : 'Vào ải');
       start.type = 'button';
       start.onclick = () => this.onStart(stage);
-      actions.append(start);
+      if (isStage) {   // Ải: hai nút trên/dưới — Luyện tập và Vượt ải
+        const practice = this.element('button', 'btn ghost stage-practice', 'Luyện tập'), modes = this.element('div', 'stage-modes');
+        practice.type = 'button';
+        practice.onclick = () => this.onStart(stage, { practice: true });
+        if (stage.id === Adventure.nudge && state !== 'completed') start.classList.add('is-nudge');
+        modes.append(practice, start);
+        actions.append(modes);
+      } else actions.append(start);
     }
     const close = this.element('button', 'btn ghost stage-close', '✕');
     close.type = 'button'; close.setAttribute('aria-label', 'Đóng thanh trạng thái');

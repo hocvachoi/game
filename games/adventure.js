@@ -3,6 +3,7 @@
 const Adventure = {
   PASS_RATIO: 0.7,   // Plan 13.5: Stage hoàn thành khi hạ ≥ 1 quái và đúng ≥ 70% số câu
   raid: null, level: null, world: null, monster: null, monsterPool: [], all: [], active: false, combat: null,
+  practice: false, nudge: null,   // practice: lượt Luyện tập; nudge: id ải vừa luyện xong → nút "Vượt ải" phát sáng
   quizCtl: null, timer: null, floor: 1, startFloor: 1, monsterStats: null, madness: false,
   // ----- Chống gian lận: che câu hỏi khi người chơi rời trang (đổi tab, bấm ô địa chỉ, chuyển cửa sổ để hỏi AI...). -----
   // Đồng hồ và quái VẪN chạy khi bị che (không thể "tạm dừng" để tra cứu). Chỉ là rào cản cơ bản, không chặn được chụp màn hình/thiết bị khác.
@@ -41,7 +42,8 @@ const Adventure = {
     this.quizCtl.end({ exited: true });
   },
 
-  async start(lv, world) {
+  async start(lv, world, { practice = false } = {}) {
+    this.practice = practice && lv.kind === 'stage';
     this.raid = null;   // chế độ Boss Raid (games/boss-battle.js) tự gán lại khi vào trận
     this.world = world || WorldMap.world;
     setMsg('Đang tải câu hỏi…');
@@ -74,6 +76,7 @@ const Adventure = {
 
   run() {
     this.teardown();
+    if (!this.practice && this.level && this.nudge === this.level.id) this.nudge = null;   // đã bấm Vượt ải: thôi phát sáng
     // Ải (Stage): GIỮ NGUYÊN thứ tự câu như trong file Excel (đáp án / ý chọn của từng câu vẫn được đảo trong Quiz.run). Hầm ngục (vô tận) và các chế độ khác vẫn đảo câu.
     const qs = this.isDungeon() ? Quiz.pick(this.all, this.all.length) : this.all.slice(), box = document.getElementById('quiz');   // làm hết mọi câu trong file
     document.getElementById('hud-nick').textContent = Player.data.nick; Player.renderHud();
@@ -94,6 +97,7 @@ const Adventure = {
       if (!this.active) return;
       this.quizCtl = Quiz.run(qs, box, {
         loop: this.isDungeon(),
+        mastery: this.practice ? { first: CONFIG.PRACTICE.NEED_FIRST, afterWrong: CONFIG.PRACTICE.NEED_AFTER_WRONG } : null,
         begin: (index, head) => this.startTimer(head),
         tools: ctx => this.buildTools(ctx),
         result: (ok, sofar, total) => this.resolveAnswer(ok, sofar, total),
@@ -101,7 +105,7 @@ const Adventure = {
       });
     };
     // Cốt truyện: ải (không phải Hầm ngục) phát hội thoại start_stage trước câu hỏi đầu tiên; đồng hồ chỉ chạy sau khi xong/bỏ qua.
-    if (this.isDungeon()) startQuiz();
+    if (this.isDungeon() || this.practice) startQuiz();
     else { box.replaceChildren(); Story.play(this.world, this.level, 'start_stage', info => { if (info && info.completed) Player.storyRead(this.level, 's'); startQuiz(); }); }
   },
   // Dừng đồng hồ/hẹn giờ của lượt trước (khi chơi lại hoặc rời ải).
@@ -109,9 +113,25 @@ const Adventure = {
     Story.close();
     this.stopTimer();
     clearTimeout(Stage.respawnTimer); Stage.respawnTimer = null;
+    clearTimeout(this.reviveTimer); this.reviveTimer = null;
+  },
+  // Luyện tập: bị hạ thì hồi sinh đầy HP rồi làm tiếp. Trả lời trước khi hết giờ chờ (đòn do hết giờ) thì hồi sinh ngay.
+  practiceDown(fight) {
+    fight.downed = true;
+    Stage.playerDefeat();
+    this.note(`Bạn bị hạ gục! Hồi sinh sau ${CONFIG.PRACTICE.REVIVE_SEC} giây.`);
+    clearTimeout(this.reviveTimer);
+    this.reviveTimer = setTimeout(() => this.revive(fight), CONFIG.PRACTICE.REVIVE_SEC * 1000);
+  },
+  revive(fight) {
+    clearTimeout(this.reviveTimer); this.reviveTimer = null;
+    if (!this.active || this.combat !== fight || fight.finished || !fight.downed) return;
+    fight.downed = false; fight.playerHp = fight.maxPlayerHp;
+    document.getElementById('hero').classList.remove('dead');
+    Stage.playerHp(1, fight.maxPlayerHp, fight.maxPlayerHp);
   },
   abort() {
-    this.active = false; this.teardown(); this.guard.reset(); this.monsterStats = null; this.madness = false; this.syncDungeonUi();
+    this.active = false; this.practice = false; this.teardown(); this.guard.reset(); this.monsterStats = null; this.madness = false; this.syncDungeonUi();
     Player.flushSpend().catch(() => { /* còn nợ Crystal trong trình duyệt: sẽ đồng bộ ở lần lưu/đăng nhập sau */ });
   },
   // Thanh công cụ trên câu hỏi (chỉ Phiêu lưu/Hầm ngục): 💡 Gợi ý 1 đáp án và ❤ Hồi HP, mỗi loại 1 lần mỗi câu, COST Crystal mỗi lần; Phiêu lưu giới hạn PER_STAGE lần mỗi loại mỗi lượt.
@@ -173,6 +193,7 @@ const Adventure = {
   // Ải VÀ Hầm ngục dùng chung (js/drops.js): mỗi quái bị hạ → duyệt TẤT CẢ vật phẩm trong danh sách, MỖI MÓN ROLL RIÊNG (không tỉ lệ chung), có thể rớt nhiều món;
   // Gold/Crystal rớt thêm nếu world.json khai báo. Kết quả gom trong fight và ghi MỘT lần khi kết thúc lượt (Player.runSave). Hầm ngục nhân hệ số tầng cho tỉ lệ món đồ.
   rollDrop(fight) {
+    if (this.practice) return;   // Luyện tập: không rớt đồ
     const got = Drops.roll(this.level.reward, {
       scale: this.isDungeon() ? CONFIG.dungeonScale(this.floor) : 1,
       owned: id => Player.count(id) + (fight.dropCounts[id] || 0),
@@ -226,6 +247,7 @@ const Adventure = {
     this.note(`${this.monster.name} phản đòn (Gai góc): -${t} HP.`);
     Stage.popup('mob', 'Gai góc', 'thorns');
     if (fight.playerHp > 0) return false;
+    if (this.practice) { this.practiceDown(fight); return false; }
     fight.finished = true; this.stopTimer(); Stage.playerDefeat();
     this.quizCtl.end({ playerDefeated: true });
     return true;
@@ -297,6 +319,7 @@ const Adventure = {
     this.stopTimer();
     const fight = this.combat;
     if (!fight || fight.finished) return true;
+    if (this.practice && fight.downed) this.revive(fight);
     // Câu hỏi hiện ngay khi quái vừa bị hạ (không chờ). Hiếm khi trả lời trước khi quái mới xuất hiện (chỉ khi dùng công cụ): đòn chờ quái mới ra rồi mới tính.
     if (fight.monsterHp <= 0 && (fight.gapUntil || 0) > Date.now()) return this.killGap(fight).then(() => this.resolveAnswer(correct, sofar, total));
     let damage = 0, crit = false, hit = null, atk = null;
@@ -339,6 +362,7 @@ const Adventure = {
     this.note(hit.blocked && hit.damage === 0 ? `${this.monster.name} tấn công vì ${reason}: Thánh thuẫn chặn hoàn toàn!`
       : `${this.monster.name} tấn công vì ${reason}: ${hit.crit ? 'CHÍ MẠNG! ' : ''}-${hit.damage} HP${Effects.describe(hit)}.`);
     if (fight.playerHp === 0 && this.raid) return this.raid.down(fight);   // Raid: hồi sinh sau 10s thay vì kết thúc lượt
+    if (fight.playerHp === 0 && this.practice) { this.practiceDown(fight); return false; }
     if (fight.playerHp === 0) {
       fight.finished = true;
       Stage.playerDefeat();
@@ -382,7 +406,7 @@ const Adventure = {
       const c = el('span', 'reward-chip is-item'); c.append(Inventory.icon(it), el('b', '', it.name)); row.append(c);
     }
     view.append(row);
-    view.append(el('span', 'reward-note', `(${Math.round((r.factor || 0) * 100)}% thưởng)`));
+    view.append(el('span', 'reward-note', r.practice ? `(Luyện tập: ${Math.round(CONFIG.PRACTICE.REWARD_RATE * 100)}% Gold và EXP của Vượt ải)` : `(${Math.round((r.factor || 0) * 100)}% thưởng)`));
     if (r.dropGold || r.dropCrystals) view.append(el('span', 'reward-note', `Rớt từ quái: ${[r.dropGold ? `+${r.dropGold} Gold` : '', r.dropCrystals ? `+${r.dropCrystals} Crystal` : ''].filter(Boolean).join(' · ')} (đã tính trong tổng)`));
     if (r.levelUp) view.append(el('span', 'reward-levelup', `LÊN CẤP ${Player.data.level}!`));
     if (r.rankSkipped) view.append(el('span', 'reward-note', 'Chưa cập nhật được bảng xếp hạng lượt này (tiến trình đã lưu). Điểm sẽ tự cập nhật ở lượt chơi kế tiếp; nếu vẫn lệch hãy báo giáo viên.'));
@@ -400,6 +424,7 @@ const Adventure = {
       this.applyMonsterHit(fight, hit);
       label.textContent = `⏱ Hết giờ! ${this.monster.name} đánh ${hit.blocked ? '— bị Thánh thuẫn chặn' : `-${hit.damage} HP${hit.crit ? ' (CHÍ MẠNG)' : ''}`}`;
       if (fight.playerHp === 0 && this.raid) { this.raid.down(fight); return; }
+      if (fight.playerHp === 0 && this.practice) { this.practiceDown(fight); return; }
       if (fight.playerHp === 0) {
         fight.finished = true;
         this.stopTimer();
@@ -419,23 +444,34 @@ const Adventure = {
     this.guard.uncover();   // màn kết quả không cần che
     $('#dungeon-exit').hidden = true; $('#floor-badge').hidden = true;
     document.getElementById('screen-game').classList.remove('is-madness');
-    const fight = this.combat, dungeon = this.isDungeon();
+    const fight = this.combat, dungeon = this.isDungeon(), practice = this.practice;
     if (fight) fight.finished = true;
     clearTimeout(Stage.respawnTimer);
     Stage.respawnTimer = null;
     const kills = fight ? fight.monsterKills : 0;
     const topFloor = dungeon && kills > 0 ? this.startFloor + kills - 1 : 0;   // tầng cao nhất vượt được trong lượt này
-    const defeated = Boolean(res.playerDefeated || (fight && fight.playerHp <= 0));
+    const defeated = !practice && Boolean(res.playerDefeated || (fight && fight.playerHp <= 0));
     const ratio = res.total ? res.correct / res.total : 0;
-    const passed = !dungeon && !defeated && kills > 0 && ratio >= this.PASS_RATIO;
+    const passed = !dungeon && !practice && !defeated && kills > 0 && ratio >= this.PASS_RATIO;
+    const completed = practice;   // Luyện tập bị hạ thì hồi sinh, nên lượt chỉ kết thúc khi đã đi hết mọi câu
     const damagePct = fight ? Math.min(1, fight.damageDealt / fight.maxMonsterHp) : 0;
     const div = el('div', 'result'), status = el('div', 'save-status', 'Đang lưu kết quả…');
     const again = el('button', 'btn', 'Chơi lại'), back = el('button', 'btn ghost', 'Về bản đồ');
     again.onclick = () => this.run(); back.onclick = () => renderLevels();
+    const level = this.level, world = this.world, needClear = completed && !WorldMap.passed(level);
+    let go = null;   // Luyện tập xong ải chưa vượt: nút Vượt ải phát sáng (cả ở đây và trên bản đồ)
+    if (needClear) {
+      this.nudge = level.id;
+      go = el('button', 'btn is-nudge', 'Vượt ải');
+      go.onclick = () => this.start(level, world);
+    }
     Story.pendingEnd = passed && this.level.kind === 'stage' ? { world: this.world, stage: this.level } : null;   // vượt ải → về bản đồ sẽ phát end_stage
     const name = this.monster.name, pctText = Math.round(ratio * 100) + '%';
     let title, detail;
-    if (dungeon) {
+    if (practice) {
+      title = 'LUYỆN TẬP XONG!';
+      detail = `Bạn đúng ngay lần đầu ${res.correct}/${res.total} câu.` + (needClear ? ' Giờ hãy bấm "Vượt ải" để qua ải mới!' : '');
+    } else if (dungeon) {
       title = res.exited ? 'ĐÃ THOÁT HẦM NGỤC' : 'HẦM NGỤC KẾT THÚC';
       detail = (kills > 0 ? `Bạn đã vượt ${kills} tầng (tầng ${this.startFloor} → ${topFloor}) ` : `Bạn chưa vượt được tầng ${this.startFloor} `)
         + (res.exited ? 'rồi thoát hầm ngục' : 'trước khi hết HP') + `; đạt tầng ${topFloor} tăng thêm ${Math.round(CONFIG.dungeonRewardBonus(topFloor) * 100)}% phần thưởng.`
@@ -455,22 +491,25 @@ const Adventure = {
         ? `Bạn chưa hạ được ${name}. Cần hạ ít nhất 1 quái và đúng từ 70% số câu (hiện ${pctText}).`
         : `Bạn đã hạ quái nhưng mới đúng ${pctText}; cần đúng từ 70% số câu để vượt ải.`;
     }
-    div.append(el('h1', '', title), el('div', 'score', dungeon ? `${kills} tầng` : `${res.correct}/${res.total}`), el('p', '', detail), status, again, back);
+    div.append(el('h1', '', title), el('div', 'score', dungeon ? `${kills} tầng` : `${res.correct}/${res.total}`), el('p', '', detail), status, ...(go ? [go] : []), again, back);
     box.replaceChildren(div);
     const save = async () => {
       again.disabled = back.disabled = true;
+      if (go) go.disabled = true;
       try {
         const wait = Player.cooldownLeftMs();
         if (wait > 0) { status.textContent = `Đang chờ ${Math.ceil(wait / 1000)}s để lưu kết quả…`; await new Promise(r => setTimeout(r, wait)); status.textContent = 'Đang lưu kết quả…'; }
-        const r = await Player.saveRun(this.level, { correct: res.correct, total: res.total, passed, kills, floor: topFloor, damagePct, drops: fight ? fight.drops : [], dropGold: fight ? fight.dropGold : 0, dropCrystals: fight ? fight.dropCrystals : 0, madnessKills: fight ? fight.madnessKills : 0, spent: fight ? fight.spent : 0 });
+        const r = await Player.saveRun(level, { practice, completed, correct: res.correct, total: res.total, passed, kills, floor: topFloor, damagePct, drops: fight ? fight.drops : [], dropGold: fight ? fight.dropGold : 0, dropCrystals: fight ? fight.dropCrystals : 0, madnessKills: fight ? fight.madnessKills : 0, spent: fight ? fight.spent : 0 });
         if (r.celebrate && typeof Celebrate !== 'undefined') setTimeout(() => Celebrate.levelMilestone(r), 500);
         status.replaceChildren(this.rewardView(r));
         Player.renderHud();
         again.disabled = back.disabled = false;
+        if (go) go.disabled = false;
       } catch (e) {
         status.textContent = 'Chưa lưu được kết quả: ' + (e.message || 'lỗi không rõ') + ' ';
         const retry = el('button', 'btn ghost', 'Thử lưu lại'); retry.onclick = () => { retry.remove(); save(); };
         status.append(retry); back.disabled = false;
+        if (go) go.disabled = false;
       }
     };
     save();

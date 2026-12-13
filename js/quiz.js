@@ -128,9 +128,11 @@ const Quiz = {
 
   // Chạy một lượt làm bài. cb.result(correct, soFar, total, answered) trả về true (người chơi gục), ms hoặc Promise để khóa nút.
   // cb.begin(index, headEl) gọi mỗi khi hiện câu mới (dùng cho đồng hồ). cb.loop = true: hết câu thì xáo lại và làm tiếp (Dungeon).
+  // cb.mastery = { first, afterWrong } (Luyện tập): giữ nguyên câu tới khi đúng đủ số lần liên tiếp; correct = số câu đúng ngay lần đầu.
   // cb.finish({correct,total,answered,playerDefeated?}). Trả về { end(extra) } để kết thúc lượt từ bên ngoài (hết giờ bị hạ gục).
   run(qs, box, cb) {
-    let i = 0, ok = 0, answered = 0, ended = false;
+    let i = 0, ok = 0, answered = 0, ended = false, missed = false, streak = 0;
+    const M = cb.mastery, need = () => M ? (missed ? M.afterWrong : M.first) : 1;
     const total = () => cb.loop ? answered : qs.length;
     const ctl = { end(extra) { if (ended) return; ended = true; cb.finish({ correct: ok, total: total(), answered, ...extra }); } };
     const next = () => {
@@ -141,6 +143,7 @@ const Quiz = {
       }
       const q = qs[i], v = Quiz.render(q), fb = el('div', 'fb'), btn = el('button', 'btn', 'Trả lời');
       const head = el('div', 'qhead', cb.loop ? `Câu ${answered + 1}` : `Câu ${i + 1}/${qs.length}`);
+      if (M && need() > 1) head.append(el('span', 'qrepeat', `Đúng ${streak}/${need()}`));
       btn.type = 'button'; let done = false;
       fb.setAttribute('role', 'status');
       // cb.tools({ view, question, isDone }) → phần tử thanh công cụ (Gợi ý / Hồi HP) hiện trên câu hỏi; bị khóa khi đã trả lời
@@ -150,16 +153,22 @@ const Quiz = {
       if (cb.begin) cb.begin(i, head);
       btn.onclick = () => {
         if (ended) return;
-        if (done) { i++; next(); return; }
+        if (done) {
+          if (!M || streak >= need()) { i++; missed = false; streak = 0; }   // chưa đủ số lần đúng → hiện lại chính câu này
+          next(); return;
+        }
         const r = v.check();
         if (!r.ready) { fb.className = 'fb warn'; fb.textContent = 'Hãy trả lời hết các ô trước nhé.'; return; }
-        done = true; answered++; v.lock(); v.mark(); if (r.correct) ok++;
+        done = true; answered++; v.lock(); v.mark();
+        if (r.correct) { streak++; if (!missed && streak >= need()) ok++; } else { missed = true; streak = 0; }
+        const advance = !M || streak >= need();
         if (tools) tools.querySelectorAll('button').forEach(b => { b.disabled = true; });
         fb.className = 'fb ' + (r.correct ? 'good' : 'bad');
         fb.replaceChildren(el('b', '', r.correct ? 'Chính xác!' : 'Chưa đúng.'));
         if (!r.correct) fb.append(el('div', '', 'Đáp án: ' + v.solution()));
         if (q.exp) fb.append(el('div', '', q.exp));
-        btn.textContent = cb.loop || i + 1 < qs.length ? 'Câu tiếp' : 'Xem kết quả';
+        if (!advance) fb.append(el('div', '', `Cần trả lời đúng thêm ${need() - streak} lần để sang câu khác.`));
+        btn.textContent = !advance ? 'Làm lại câu này' : cb.loop || i + 1 < qs.length ? 'Câu tiếp' : 'Xem kết quả';
         if (!r.correct) v.reveal();   // trả lời sai: tô nổi bật lại đáp án đúng để học sinh dễ đối chiếu
         const action = cb.result(r.correct, ok, qs.length, answered);
         if (action === true) return ctl.end({ playerDefeated: true });

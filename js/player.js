@@ -290,7 +290,8 @@ const Player = {
     if (!Number.isInteger(o.kills) || o.kills < 0) throw new Error('Số quái vật bị hạ không hợp lệ.');
     if (dungeon && (!Number.isInteger(o.floor) || o.floor < 0)) throw new Error('Tầng hầm ngục không hợp lệ.');
     const base = level.reward || { EXP: 0, GOLD: 0, drops: [] };
-    const win = dungeon ? o.kills > 0 : o.passed;
+    const practice = Boolean(o.practice) && !dungeon;   // Luyện tập: không tính vượt ải, không Crystal thưởng ải/cốt truyện/nhiệm vụ/xếp hạng
+    const win = dungeon ? o.kills > 0 : practice ? Boolean(o.completed) && o.kills > 0 : o.passed;
     const factor = win
       ? 1 + (dungeon ? CONFIG.dungeonRewardBonus(o.floor) : o.kills * G.KILL_BONUS.stage)
       : Math.max(G.MIN_LOSE_FACTOR, Math.min(1, o.damagePct || 0));
@@ -312,11 +313,12 @@ const Player = {
     await this.tx(cur => {
       const old = (cur.progress || {})[level.id] || { best: 0, passed: false, tries: 0 };
       const f = factor * (old.passed ? R.repeatFactor : 1);
-      const gold = Math.min(R.maxGold, Math.floor(base.GOLD * f) + dropGold);
-      const rawExp = Math.min(R.maxExp, Math.floor(base.EXP * f));
+      const rate = practice ? CONFIG.PRACTICE.REWARD_RATE : 1;
+      const gold = Math.floor(Math.min(R.maxGold, Math.floor(base.GOLD * f) + dropGold) * rate);
+      const rawExp = Math.floor(Math.min(R.maxExp, Math.floor(base.EXP * f)) * rate);
       const exp = (cur.EXP || 0) + rawExp;
       const previousLevel = this.levelOf(cur.EXP || 0), currentLevel = this.levelOf(exp);
-      out.factor = f; out.gold = gold; out.exp = exp - (cur.EXP || 0); out.drop = null; out.crystals = crystals; out.dropGold = dropGold; out.dropCrystals = dropCrystals;
+      out.practice = practice; out.factor = f * rate; out.gold = gold; out.exp = exp - (cur.EXP || 0); out.drop = null; out.crystals = crystals; out.dropGold = dropGold; out.dropCrystals = dropCrystals;
       out.levelUp = currentLevel > previousLevel;
       const previousStep = Math.floor(previousLevel / G.LEVEL_CRYSTAL_STEP);
       const currentStep = Math.floor(currentLevel / G.LEVEL_CRYSTAL_STEP);
@@ -340,9 +342,10 @@ const Player = {
       const pct = o.total ? Math.round(o.correct / o.total * 100) : 0;
       const entry = dungeon
         ? { best: Math.max(old.best, o.floor), passed: false, tries: old.tries + 1 }       // dungeon: best = TẦNG cao nhất đã vượt (không giảm)
-        : { best: Math.max(old.best, pct), passed: old.passed || o.passed, tries: old.tries + 1 };
+        : practice ? { ...old, prac: (old.prac || 0) + 1 }   // Rules bắt buộc mục progress phải đổi: chỉ tăng số lần luyện tập
+        : { ...old, best: Math.max(old.best, pct), passed: old.passed || o.passed, tries: old.tries + 1 };
       // Thưởng cốt truyện (chỉ ở lượt ải, không ở hầm ngục): gộp vào CÙNG lần ghi này.
-      const claims = withStory && !dungeon ? this.storyClaims(cur, level) : [];
+      const claims = withStory && !dungeon && !practice ? this.storyClaims(cur, level) : [];
       const storyGold = claims.reduce((sum, c) => sum + this.storyAmount(c.phase, c.index), 0);
       out.storyGold = storyGold; out.storyClaims = claims;
       const fields = { Golds: (cur.Golds || 0) + gold + storyGold, EXP: exp, LV: this.levelOf(exp), LastReward: firebase.firestore.FieldValue.serverTimestamp() };
@@ -364,7 +367,7 @@ const Player = {
       }
       return result;
     }, needRank ? this.rankRef() : null, { skipRankRead: true });
-    if (!dungeon) this.storyStart = null;
+    if (!dungeon && !practice) this.storyStart = null;
     if (out.storyClaims.length) this.saveStoryPending(this.loadStoryPending().filter(x => !out.storyClaims.some(c => c.key === `${x.id}_e`)));
     Rank.afterRun(out.rank);
     this.clearSpend(Math.max(0, Math.floor(Number(o.spent) || 0)));
