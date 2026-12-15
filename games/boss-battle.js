@@ -46,17 +46,23 @@ const Raid = {
     if (!world) { setMsg('Chưa tải được bản đồ của khối. Hãy thử lại.', true); return; }
     this.opening = true; setMsg('Đang kiểm tra Boss Raid…');
     try {
-      await this.loadOpen();
-      const S = this.sess;
-      if (!S || S.Open !== true || !/^\d{12}$/.test(String(S.Id))) { setMsg('Hiện chưa có Boss Raid nào đang mở. Hãy chờ giáo viên mở Raid.', true); return; }
-      if (String(S.Grade) !== grade) { setMsg(`Boss Raid đang mở cho khối ${S.Grade}. Khối của bạn chưa được mở.`, true); return; }
-      this.sid = String(S.Id);
+      const target = await this.target(grade);   // games/raid-auto.js: Boss giáo viên mở (ưu tiên) hoặc Boss tự động 18h–22h
+      if (!target) return;
+      this.sid = target.sid; this.target_ = target;
       setMsg('Đang vào Boss Raid…');
       const [bossList, questions] = await Promise.all([this.loadBossList(), this.loadRaidQuestions(world)]);
       if (!questions.length) throw new Error('Chưa có câu hỏi nào trong Dungeon_1.xlsx / Dungeon_2.xlsx của khối này.');
       const bossDef = await this.loadBoss(this.pickBossEntry(bossList, grade, this.sid));   // Boss của đợt: random theo (khối, mã đợt) — mọi máy cùng kết quả
       this.world = world; this.bossDef = bossDef; this.questions = questions;
-      const phase = await this.join(grade);
+      const bossSid = this.sid;
+      let phase;
+      try { phase = await this.join(grade); }
+      catch (e) {
+        if (e.code !== 'permission-denied' || !target.create) throw e;
+        this.target_ = await this.target(grade); if (!this.target_) return;   // hai máy tạo cùng lúc: đọc lại rồi vào Boss đã có
+        this.sid = this.target_.sid; phase = await this.join(grade);
+      }
+      if (this.sid !== bossSid) this.bossDef = await this.loadBoss(this.pickBossEntry(bossList, grade, this.sid));   // vào Boss người khác vừa tạo: đúng hình Boss của đợt đó
       setMsg('');
       if (phase === 'lobby') this.lobby(); else await this.start();
     } catch (e) {
@@ -136,22 +142,32 @@ const Raid = {
   // Người đầu tiên tạo Boss; người thứ START_PLAYERS bấm vào thì máy chủ ghi StartAt (Boss xuất hiện).
   // Trả về 'lobby' (Boss 1 chưa đủ người) hoặc 'run' (đã bắt đầu).
   async join(grade) {
-    const R = this.R(), db = FirebaseService.db, FV = firebase.firestore.FieldValue, slot = 1, id = `${grade}_${this.sid}_${slot}`;
+    const R = this.R(), db = FirebaseService.db, FV = firebase.firestore.FieldValue, T = this.target_, slot = T.slot, auto = slot === 2;
+    const pointer = auto ? this.pointerDoc(grade) : null;
+    let id = `${grade}_${this.sid}_${slot}`, sid = this.sid;
     if (this.raidId !== id) { this.pending = 0; this.myTotal = 0; this.lastP = null; this.samples = []; this.fast = false; this.finalSent = false; this.inflight = 0; this.lastFlushMs = 0; this.startMs = 0; this.defeatedMs = 0; this.defeatTried = false; }
     this.raidId = id; this.slot = slot;
     this.bossRef = db.collection('raids').doc(id);
     const mineNew = () => ({ n: Player.data.nick, d: 0, t: FV.serverTimestamp() });
     const info = await db.runTransaction(async t => {
+      let create = !auto;
+      if (auto && T.create) {   // người khác vừa tạo Boss trước → vào Boss đó thay vì tạo thêm
+        const ps = await t.get(pointer), latest = ps.exists ? String(ps.data().Id) : '';
+        create = latest === T.prevId;
+        sid = create ? this.sid : latest; id = `${grade}_${sid}_2`; this.bossRef = db.collection('raids').doc(id);
+      }
       const bs = await t.get(this.bossRef);   // V6.11: chỉ 1 lượt đọc (Boss + P nằm chung một tài liệu)
       if (!bs.exists) {
+        if (!create) throw new Error(this.cooldownText());
         const base = { MaxHP: this.bossHp(grade), Damage: 0, Players: 1, Slot: slot, CreatedAt: FV.serverTimestamp() };
-        const startNow = R.START_PLAYERS <= 1;   // chỉ cần 1 người: bắt đầu ngay lúc tạo
+        const startNow = auto || R.START_PLAYERS <= 1;   // Boss tự động hoặc chỉ cần 1 người: bắt đầu ngay lúc tạo
+        if (auto) t.set(pointer, { Id: sid, At: FV.serverTimestamp() });
         if (startNow) base.StartAt = FV.serverTimestamp();
         t.set(this.bossRef, { ...base, P: { [Player.uid]: mineNew() } });
         return { b: { MaxHP: base.MaxHP, Damage: 0, Players: 1, P: {} }, startedNow: startNow };
       }
       const b = bs.data(), start = this.tsMs(b.StartAt), P = b.P || {};
-      if (b.DefeatedAt || (start && Date.now() >= start + R.BOSS_MIN * 60000)) throw new Error('Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới.');
+      if (b.DefeatedAt || (start && Date.now() >= start + R.BOSS_MIN * 60000)) throw new Error(auto ? this.cooldownText() : 'Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới.');
       if (P[Player.uid]) return { b, mine: P[Player.uid], startedNow: false };   // vào lại: không ghi gì
       if ((b.Players || 0) >= R.MAX_PLAYERS) throw new Error(`Boss đã đủ ${R.MAX_PLAYERS} người. Hãy chờ Boss tiếp theo.`);
       const upd = { Players: (b.Players || 0) + 1, ['P.' + Player.uid]: mineNew() };
@@ -161,6 +177,9 @@ const Raid = {
       return { b: { ...b, Players: upd.Players }, startedNow };
     });
     const b = info.b;
+    this.sid = sid; this.raidId = id; this.slot = slot;
+    if (auto) this.countBoss(id);
+    this.addPending(id);   // nhớ để nhận thưởng kể cả khi rời trận / tải lại trang (cả Boss giáo viên mở)
     this.maxHp = Number(b.MaxHP) || this.bossHp(grade);
     this.bossDamage = Number(b.Damage) || 0;
     this.players = Number(b.Players) || 1;
@@ -303,7 +322,7 @@ const Raid = {
   },
   topRows() {
     return Object.entries(this.lastP || {}).map(([id, v]) => ({ id, nick: (v && v.n) || '?', damage: Number(v && v.d) || 0 }))
-      .filter(r => r.damage > 0).sort((a, b) => b.damage - a.damage).slice(0, this.R().TOP);
+      .filter(r => r.damage > 0).sort((a, b) => b.damage - a.damage || (a.id < b.id ? -1 : 1)).slice(0, this.R().TOP);
   },
   // Chia `total` thành các phần ngẫu nhiên, mỗi phần gắn một nickname và hiện dạng số bay lên Boss, rải đều trong một chu kỳ.
   playOthers(total) {
@@ -509,10 +528,10 @@ const Raid = {
     try {
       const d = this.pending, R = this.R(), FV = firebase.firestore.FieldValue, before = this.bossDamage;
       let send = 0;
-      const beaten = this.beaten();   // Boss đã gục theo máy chủ → đây là lượt CUỐI (f = true), được miễn khoảng cách tối thiểu
+      const beaten = this.beaten() || this.secondsLeft() <= -2;   // Boss đã gục hoặc đã hết giờ → đây là lượt CUỐI (f = true), được miễn khoảng cách tối thiểu
       const finalBlow = d > 0 && !beaten && this.bossDamage + d >= this.maxHp;   // lần gửi HẠ Boss cũng được miễn (Rules)
       const gapOk = beaten || finalBlow || Date.now() - this.lastFlushMs >= this.gapMs();
-      if (d > 0 && !this.finalSent && gapOk && this.secondsLeft() > -(R.GRACE_MIN * 60 - 5)) {
+      if (d > 0 && !this.finalSent && gapOk && this.secondsLeft() > -(R.SEND_GRACE_SEC - 2)) {
         send = Math.min(d, this.sendCap());
         if (send > 0) {
           const k = 'P.' + Player.uid, upd = { Damage: FV.increment(send), [k + '.d']: FV.increment(send), [k + '.t']: FV.serverTimestamp() };
@@ -547,10 +566,12 @@ const Raid = {
     if (this.drain) return this.drain;
     this.drain = (async () => {
       for (let tries = 0; tries < 4 && this.pending > 0 && !this.finalSent; tries++) {
-        const instant = this.beaten() || this.bossDamage + Math.min(this.pending, this.R().MAX_FLUSH_DAMAGE) >= this.maxHp;
+        const left = this.secondsLeft();
+        if (!this.beaten() && left <= 1 && left > -2) await this.sleep((left + 2.2) * 1000);   // vừa hết giờ: đợi máy chủ cũng tính là hết giờ rồi gửi ngay
+        const instant = this.beaten() || this.secondsLeft() <= -2 || this.bossDamage + Math.min(this.pending, this.R().MAX_FLUSH_DAMAGE) >= this.maxHp;
         const wait = instant ? 0 : this.lastFlushMs + this.gapMs() - Date.now();
         if (wait > 0) await this.sleep(wait);
-        if (this.secondsLeft() < -(this.R().GRACE_MIN * 60 - 10)) break;   // quá giờ gia hạn: Rules sẽ từ chối
+        if (this.secondsLeft() < -(this.R().SEND_GRACE_SEC - 2)) break;   // quá giờ gia hạn: Rules sẽ từ chối
         while (this.flushing) await this.sleep(200);
         await this.flush();
       }
@@ -589,44 +610,59 @@ const Raid = {
     clearInterval(this.nextTimer); this.nextTimer = null;
     this.stopLocal(); this.ended = true; Adventure.raid = null;
     if (this.pending > 0) this.drainPending();
+    this.scheduleSettle(this.startMs + this.R().BOSS_MIN * 60000 + this.A().SETTLE_SEC * 1000 - Date.now());
   },
   async finish(res, box) {
     this.stopLocal();
-    const R = this.R(), dead = this.remaining() <= 0 || res.raidOver === 'boss';
+    const R = this.R(), manual = this.slot === 1, dead = this.remaining() <= 0 || res.raidOver === 'boss', endedAt = Date.now();
+    const ref = this.bossRef, raidId = this.raidId;
     const div = el('div', 'result'), status = el('p', 'save-status', 'Đang gửi sát thương…'), list = el('div', 'raid-top-list'), next = el('p', '');
+    const score = el('div', 'score', `${this.fmt(this.myTotal + this.pending)} sát thương`), rewardNote = el('p', 'raid-reward');
     const back = el('button', 'btn ghost', 'Về bản đồ');
     back.onclick = () => { clearInterval(this.nextTimer); Adventure.raid = null; renderLevels(); };
-    div.append(el('h1', '', dead ? `${this.bossTitle()} ĐÃ BỊ HẠ!` : `${this.bossTitle()} THẤT BẠI`),
-      el('div', 'score', `${this.fmt(this.myTotal + this.pending)} sát thương`),
+    div.append(el('h1', '', dead ? `${this.bossTitle()} ĐÃ BỊ HẠ!` : `${this.bossTitle()} THẤT BẠI`), score,
       el('p', '', (dead ? 'Cả khối đã hạ Boss: ' : 'Boss chưa bị hạ khi hết giờ: ') + `top ${R.TOP} sát thương nhận thưởng` +
-        (dead ? ' đầy đủ' : ' 50% và không có trang bị') + '; giáo viên sẽ chốt, bạn sẽ thấy thông báo khi đăng nhập.'),
-      status, list, next, back);
+        (dead ? '' : ` ${Math.round(this.A().FAIL_RATE * 100)}%`) + '; Vàng và Đá quý được gửi tự động khi bảng đã chốt.' +
+        (manual ? ' Giáo viên chốt thưởng thì bạn được nhận thêm.' : '')),
+      status, rewardNote, list, next, back);
     box.replaceChildren(div);
-    back.disabled = true;
+    this.showNext(next);
+    const drain = this.drainPending().then(async () => { if (this.raidId === raidId && this.bossDamage >= this.maxHp && !this.defeatedMs) await this.markDefeated(); })
+      .catch(e => console.warn('Raid drain failed:', e));
     try {
-      await this.drainPending();
-      if (this.bossDamage >= this.maxHp && !this.defeatedMs) await this.markDefeated();
-      status.textContent = this.pending > 0 ? `Chưa gửi được ${this.fmt(this.pending)} sát thương cuối (đã quá giờ hoặc mất mạng).` : 'Đã gửi toàn bộ sát thương.';
-      await this.refreshBoss();
+      // Chờ cả khối gửi nốt sát thương rồi mới đọc bảng (tránh nhầm hạng).
+      status.textContent = 'Đang tổng hợp bảng xếp hạng của cả khối, vui lòng chờ…';
+      let readyAt = (dead ? (this.defeatedMs || endedAt) : Math.max(endedAt, this.startMs + R.BOSS_MIN * 60000)) + this.A().SETTLE_SEC * 1000;
+      let snap;
+      for (;;) {
+        await this.sleep(Math.max(0, readyAt - Date.now()));
+        if (!div.isConnected) return;   // đã rời màn kết quả: scheduleSettle vẫn trả thưởng ngầm
+        snap = await ref.get();
+        if (!snap.exists) throw new Error('Không tìm thấy trận Boss.');
+        const server = this.settleAt(snap.data());   // theo mốc của máy chủ (máy chưa biết DefeatedAt)
+        if (server <= Date.now() || server <= readyAt) break;
+        readyAt = server;
+      }
+      const bd = snap.data();
+      this.bossDamage = Number(bd.Damage) || this.bossDamage; this.setP(bd.P);
+      const mine = Number(bd.P && bd.P[Player.uid] && bd.P[Player.uid].d) || 0;
+      score.textContent = `${this.fmt(mine)} sát thương`;
       this.renderTop(list, this.topRows());
+      status.textContent = 'Bảng xếp hạng đã chốt.';
+      {
+        const rank = this.rankOf(bd.P || {}, Player.uid), reward = this.rewardOf(rank, Number(bd.Damage) >= Number(bd.MaxHP));
+        rewardNote.textContent = reward ? `Hạng ${rank}: +${this.fmt(reward.gold)} Vàng, +${reward.crystals} Đá quý (gửi tự động).` : 'Bạn không nằm trong top nhận thưởng lần này.';
+      }
     } catch (e) {
       status.textContent = 'Không tải được bảng top ' + R.TOP + ': ' + (e.message || 'lỗi không rõ');
     }
-    // Các bạn khác gửi nốt sát thương trong vài giây sau: nút làm mới (1 lượt đọc, cách nhau ≥ 10 giây).
-    const refresh = el('button', 'btn ghost', 'Làm mới bảng'); refresh.type = 'button'; let lastAt = Date.now();
-    refresh.onclick = async () => {
-      if (Date.now() - lastAt < 10000) { status.textContent = 'Vui lòng chờ vài giây rồi làm mới.'; return; }
-      lastAt = Date.now(); refresh.disabled = true;
-      try { await this.refreshBoss(); this.renderTop(list, this.topRows()); status.textContent = 'Đã cập nhật bảng.'; } catch (e) { status.textContent = 'Không làm mới được bảng.'; } finally { refresh.disabled = false; }
-    };
-    list.after(refresh);
-    this.showNext(next);
-    back.disabled = false;
+    await drain;
   },
-  // Hết đợt: mỗi đợt chỉ 1 Boss; muốn đánh tiếp phải chờ admin mở đợt mới (lần bấm Raid sau đọc lại trạng thái mở).
+  // Hết đợt: Boss tự động chỉ báo thời gian chờ (không đếm ngược); Boss giáo viên mở thì chờ đợt mới.
   showNext(note) {
     clearInterval(this.nextTimer); this.sessAt = 0;
-    note.textContent = 'Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới!';
+    note.textContent = this.slot === 2 ? `Boss mới sẽ xuất hiện sau ${this.A().COOLDOWN_MIN} phút.` : 'Đợt Boss Raid này đã kết thúc. Hãy chờ giáo viên mở đợt mới!';
+    this.scheduleSettle(this.A().SETTLE_SEC * 1000 + 1000);
   },
 
   // ----- Top 20 sát thương (V6.11): lấy từ trường P của tài liệu Boss; refreshBoss = 1 lượt đọc. Trong trận bảng bị che (xem start()). -----
@@ -642,8 +678,9 @@ const Raid = {
     const mine = this.myTotal + this.pending;
     if (!rows.length) out.push(el('p', 'rank-empty', 'Chưa có ai trong bảng.'));
     rows.forEach((r, i) => {
-      const me = r.id === Player.uid, row = el('div', 'rank-row' + (me ? ' is-me' : '') + (i < 3 ? ' is-top' : ''));
-      row.append(el('span', 'rank-pos', medals[i] || String(i + 1)), el('span', 'rank-name', `${r.nick}${me ? ' (bạn)' : ''}`),
+      const pos = 1 + rows.filter(o => o.damage > r.damage).length;   // cùng sát thương = cùng hạng (khớp mức thưởng)
+      const me = r.id === Player.uid, row = el('div', 'rank-row' + (me ? ' is-me' : '') + (pos <= 3 ? ' is-top' : ''));
+      row.append(el('span', 'rank-pos', medals[pos - 1] || String(pos)), el('span', 'rank-name', `${r.nick}${me ? ' (bạn)' : ''}`),
         el('span', 'rank-score', `${this.fmt(me ? Math.max(mine, r.damage) : r.damage)} sát thương`));
       out.push(row);
     });

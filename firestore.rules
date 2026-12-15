@@ -395,10 +395,34 @@ service cloud.firestore {
             && (ownedAny(o.Enventory, vd.ItemId) ? n.Enventory == o.Enventory : n.Enventory == o.Enventory.concat([vd.ItemId + ' 1'])));
       }
 
+      // Thưởng Boss Raid TỰ ĐỘNG (games/raid-auto.js): Boss giáo viên mở (_1) và Boss tự động (_2) đã chốt, mỗi Boss một lần (P.<UID>.c đặt cùng transaction), đúng một trong các mức thưởng.
+      // Rules không sắp xếp được nên KHÔNG kiểm tra được hạng (chống gian lận mức cơ bản). [RULES] khớp CONFIG.RAID.AUTO.REWARDS.
+      function validRaidClaim() {
+        let n = request.resource.data;
+        let o = resource.data;
+        let path = /databases/$(database)/documents/raids/$(n.LastRaid);
+        let r = get(path).data;
+        let me = request.auth.uid;
+        let pay = string(n.Golds - o.Golds) + '/' + string(n.get('Crystals', 0) - o.get('Crystals', 0));
+        return changed().hasAll(['LastRaid'])
+          && changed().hasOnly(['Golds', 'Crystals', 'LastRaid'])
+          && n.LastRaid is string && n.LastRaid.matches('^' + className + '_[0-9]{12}_[12]$')
+          // không trả lại cho các đợt giáo viên mở TRƯỚC bản cập nhật này
+          && (n.LastRaid.matches('.*_2$') || r.CreatedAt >= timestamp.date(2026, 12, 15))
+          && r.P[me].d > 0 && !('c' in r.P[me])
+          && getAfter(path).data.P[me].c == true
+          && (('DefeatedAt' in r)
+            ? request.time >= r.DefeatedAt + duration.value(27, 's')
+            : request.time >= r.StartAt + duration.value(927, 's'))   // 15 phút + 27 giây
+          && (r.Damage >= r.MaxHP
+            ? pay in ['1000/7', '700/5', '700/3', '500/3', '300/1']
+            : pay in ['500/3', '350/2', '350/1', '250/1', '150/0']);
+      }
+
       allow update: if isStudentIdentity()
         && resource.data.UID == request.auth.uid
         && !('Password' in resource.data)
-        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validPvp() || validCharacter() || validRoom() || validClaim() || validQuestStart() || validQuestClaim());
+        && (validRun() || validEquip() || validBuy() || validSell() || validSpend() || validWheel() || validPvp() || validCharacter() || validRoom() || validClaim() || validQuestStart() || validQuestClaim() || validRaidClaim());
 
       allow delete: if false;
     }
@@ -535,6 +559,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Con trỏ Boss tự động mới nhất của khối: raidauto/<khối> = { Id, At }. Chỉ đổi khi tạo Boss mới cùng lúc và Boss trước đã kết thúc ≥ 15 phút.
+    match /raidauto/{grade} {
+      function inGrade() {
+        return request.auth != null && grade in ['6', '7', '8', '9']
+          && request.auth.token.email.matches('.*[.]' + grade + '@students[.]rpg-game[.]example');
+      }
+      function prevEnded(id) {
+        let path = /databases/$(database)/documents/raids/$(grade + '_' + id + '_2');
+        return !exists(path)   // tài liệu Boss cũ bị xóa trên Console thì không bị kẹt
+          || (('DefeatedAt' in get(path).data)
+            ? request.time >= get(path).data.DefeatedAt + duration.value(15, 'm')
+            : request.time >= get(path).data.StartAt + duration.value(30, 'm'));   // hết giờ (15 phút) + chờ 15 phút
+      }
+      function shapeOk() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['Id', 'At']) && n.keys().hasAll(['Id', 'At'])
+          && n.Id is string && n.Id.matches('^[0-9]{12}$') && n.At == request.time
+          && getAfter(/databases/$(database)/documents/raids/$(grade + '_' + n.Id + '_2')).data.CreatedAt == request.time;
+      }
+      allow get: if isAdmin() || inGrade();
+      allow list: if false;
+      allow create: if inGrade() && shapeOk();
+      allow update: if inGrade() && shapeOk() && prevEnded(resource.data.Id);
+      allow delete: if false;
+    }
+
     match /raids/{raidId} {
       // V6.11: MỘT tài liệu cho cả Boss (không còn tài liệu con players/): raids/<id> = { MaxHP, Damage, Players, Slot, CreatedAt, StartAt?, DefeatedAt?,
       //   P: { <UID>: { n: nickname, d: sát thương cộng dồn, t: giờ gửi gần nhất (máy chủ), f?: true = đã gửi lượt CUỐI sau khi Boss bị hạ } } }.
@@ -547,7 +597,7 @@ service cloud.firestore {
         return request.auth != null
           && parts().size() == 3
           && raidGrade() in ['6', '7', '8', '9']
-          && slot() == '1'
+          && slot() in ['1', '2']
           && request.auth.token.email.matches('.*[.]' + raidGrade() + '@students[.]rpg-game[.]example');
       }
       // [RULES] đợt đang mở: config/raidOpen có Open == true, Grade khớp khối và Id khớp mã đợt trong id Boss. CHỈ kiểm khi TẠO Boss hoặc vào phòng chờ.
@@ -557,6 +607,15 @@ service cloud.firestore {
           && get(openPath()).data.Open == true
           && get(openPath()).data.Grade == raidGrade()
           && get(openPath()).data.Id == parts()[1];
+      }
+      // Boss tự động (slot 2): giờ VN 18h–22h và con trỏ raidauto/<khối> được cập nhật sang đúng mã này trong cùng lần ghi.
+      function autoOk() {
+        let h = (request.time + duration.value(7, 'h')).hours();
+        let pointer = getAfter(/databases/$(database)/documents/raidauto/$(raidGrade())).data;
+        return h >= 18 && h < 22
+          && pointer.Id == parts()[1] && pointer.At == request.time
+          && request.resource.data.StartAt == request.time
+          && request.resource.data.MaxHP >= 30000;
       }
       // [RULES] số người cần để Boss xuất hiện (CONFIG.RAID.START_PLAYERS). TẠM THỜI = 1. Khôi phục = 5.
       function startPlayers() { return 1; }
@@ -576,7 +635,7 @@ service cloud.firestore {
       allow list: if isAdmin();
 
       // Tạo Boss: người đầu tiên của đợt đang mở (kèm phần của chính mình trong P).
-      allow create: if isStudentOfRaid() && sessionOpen()
+      allow create: if isStudentOfRaid() && ((slot() == '1' && sessionOpen()) || (slot() == '2' && autoOk()))
         && request.resource.data.keys().hasOnly(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'StartAt', 'P'])
         && request.resource.data.keys().hasAll(['MaxHP', 'Damage', 'Players', 'Slot', 'CreatedAt', 'P'])
         && bossMaxOk(request.resource.data.MaxHP)
@@ -586,9 +645,20 @@ service cloud.firestore {
         && request.resource.data.CreatedAt == request.time
         && request.resource.data.P.keys().hasOnly([me()])
         && newMine(request.resource.data.P[me()])
-        && (startPlayers() <= 1 ? request.resource.data.StartAt == request.time : !('StartAt' in request.resource.data));
+        && ((slot() == '2' || startPlayers() <= 1) ? request.resource.data.StartAt == request.time : !('StartAt' in request.resource.data));
 
-      allow update: if isStudentOfRaid() && (joinOk() || flushOk() || defeatOk());
+      allow update: if isStudentOfRaid() && (joinOk() || flushOk() || defeatOk() || claimOk());
+
+      // (4) Đánh dấu đã nhận thưởng (P.<mình>.c = true), cùng transaction với hồ sơ LastRaid (validRaidClaim).
+      function claimOk() {
+        let o = resource.data;
+        let n = request.resource.data;
+        return n.diff(o).affectedKeys().hasOnly(['P'])
+          && n.P.diff(o.P).affectedKeys().hasOnly([me()])
+          && n.P[me()].diff(o.P[me()]).affectedKeys().hasOnly(['c'])
+          && !('c' in o.P[me()]) && n.P[me()].c == true
+          && getAfter(/databases/$(database)/documents/accounts/$(raidGrade())/users/$(request.auth.token.email.split('[.]')[0])).data.LastRaid == raidId;
+      }
 
       // (1) Vào Boss: Players + 1 (≤ 70) và thêm phần của mình vào P, cùng một lần ghi.
       function joinOk() {
@@ -620,12 +690,14 @@ service cloud.firestore {
         return n.diff(o).affectedKeys().hasOnly(['Damage', 'P'])
           && me() in o.P
           && 'StartAt' in o
-          && request.time < o.StartAt + duration.value(18, 'm')
+          // khóa bảng để chốt hạng: 25 giây sau khi bị hạ; hết giờ thì sau 15 phút 25 giây
+          && request.time < o.StartAt + duration.value(925, 's')
+          && (!('DefeatedAt' in o) || request.time < o.DefeatedAt + duration.value(25, 's'))
           && n.P.diff(o.P).affectedKeys().hasOnly([me()])
           && pn.keys().hasOnly(['n', 'd', 't', 'f'])
           && pn.n == po.n
           && po.get('f', false) == false
-          && (!fin || beaten)
+          && (!fin || beaten || request.time >= o.StartAt + duration.value(15, 'm'))
           && pn.d is int && dd > 0 && dd <= 120000 && dd <= maxDmg(dt)
           && n.Damage - o.Damage == dd
           && pn.t == request.time

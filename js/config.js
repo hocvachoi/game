@@ -216,12 +216,25 @@ CONFIG.SCHOOL_PC = { ENABLED: true, PARAM: 'setup', CLEAR_PARAM: 'unsetup', SECR
 // V6.6: GIÁO VIÊN MỞ RAID ở trang admin (config/raidOpen { Grade, Id, Open, OpenedAt }): một khối mỗi lần, mở bao nhiêu lần/ngày cũng được, không còn lịch tuần/giờ cố định.
 // Mỗi đợt CHỈ 1 Boss (random theo khối + mã đợt), kéo dài tối đa BOSS_MIN phút (hết giờ mà chưa hạ = THẤT BẠI); Boss bị hạ hoặc hết giờ thì đợt kết thúc.
 CONFIG.RAID = {
+  // BOSS TỰ ĐỘNG (games/raid-auto.js). SETTLE_SEC / FAIL_RATE / REWARDS dùng CHUNG cho cả Boss do giáo viên mở (giáo viên chốt = thưởng THÊM; không tính vào giới hạn ngày).
+  AUTO: {
+    ENABLED: true,
+    FROM_HOUR: 18, TO_HOUR: 22,            // [RULES autoHour()] giờ VN được TẠO Boss mới
+    COOLDOWN_MIN: 15,                      // [RULES prevEnded()] Boss kết thúc (bị hạ hoặc hết giờ) → sau ngần này phút mới có Boss mới
+    DAILY_LIMIT: 3,                        // mỗi học sinh tối đa 3 Boss tự động/ngày, đếm ở trình duyệt
+    SETTLE_SEC: 30,                        // [RULES: ngừng nhận sát thương sau 25s, nhận thưởng sau 27s] Boss bị hạ/hết giờ → chờ ngần này giây mới hiện bảng xếp hạng và trả thưởng
+    FAIL_RATE: 0.5,                        // hết giờ chưa hạ: nhận 50% (làm tròn xuống)
+    REWARDS: [                             // [RULES validRaidClaim] sửa số ở đây phải sửa cả firestore.rules
+      { upTo: 1, gold: 1000, crystals: 7 }, { upTo: 2, gold: 700, crystals: 5 }, { upTo: 3, gold: 700, crystals: 3 },
+      { upTo: 10, gold: 500, crystals: 3 }, { upTo: 20, gold: 300, crystals: 1 }
+    ]
+  },
   OPEN_CACHE_SEC: 30,                      // học sinh bấm Raid: đọc config/raidOpen (1 lượt), nhớ bấy nhiêu giây. Tăng = ít đọc hơn nhưng vào đợt mới chậm hơn
   START_PLAYERS: 1,                        // [RULES startPlayers()] đủ ngần này người bấm vào thì Boss xuất hiện. TẠM THỜI = 1 (người đầu tiên vào là Boss bắt đầu ngay, không còn phòng chờ). Muốn khôi phục: đặt 5 ở đây VÀ trong startPlayers() của firestore.rules
   MAX_PLAYERS: 70,                         // [RULES] tối đa người chơi mỗi Boss
   BOSS_MIN: 15,                            // [RULES] thời gian tối đa mỗi Boss (phút); quá giờ mà chưa hạ = thất bại
   LOBBY_POLL_SEC: 15, LOBBY_MAX_MIN: 10,   // phòng chờ: cứ 15 giây đọc 1 lần xem đủ người chưa; chờ tối đa 10 phút rồi dừng (bấm lại để chờ tiếp)
-  GRACE_MIN: 3,                            // [RULES] vẫn nhận lượt gửi sát thương cuối tối đa 3 phút sau khi Boss hết giờ (rules dùng BOSS_MIN + GRACE_MIN)
+  SEND_GRACE_SEC: 25,                      // [RULES] sau khi Boss bị hạ / hết giờ chỉ còn nhận lượt gửi sát thương cuối trong ngần này giây (để chốt hạng)
   // V6.11: ĐỒNG BỘ SÁT THƯƠNG — mỗi lần gửi = 1 GHI + 1 ĐỌC (Rules không tốn đọc). Cả Boss nằm trong MỘT tài liệu (xem firestore.rules).
   FLUSH_SEC: 30,                           // chu kỳ gửi + đọc HP Boss bình thường (giây). 60 = tiết kiệm hơn, 20 = mượt hơn (xem bảng chi phí trong hướng dẫn)
   MIN_FLUSH_GAP_SEC: 25,                   // [RULES gapMs()] khoảng cách tối thiểu giữa hai lần ghi của một người (≈ 0,85 × FLUSH_SEC)

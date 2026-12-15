@@ -563,3 +563,15 @@ File liên quan: `games/pvp.js`, `js/config.js` (CONFIG.PVP), `games/adventure.j
 - **Ải 1 khối 6, 7, 8** (`assets/maps/world1..3/world.json`): Gold/EXP gốc ×5; chỉ rớt `warlord_axe`, `chaos_spellbook`, `hell_kunai`, mỗi món 3%/quái. Thông báo nổi lấy từ `stage_notices` (xóa dòng này để tắt). Hết đợt kiểm tra phải tự trả lại số cũ (W1/W2: EXP 150, GOLD 75; W3: EXP 150, GOLD 25).
 - **Luyện tập** (`CONFIG.PRACTICE`): mỗi ải có nút Luyện tập trên nút Vượt ải. Giữ thứ tự câu; sai thì chờ 5s, làm lại câu đó tới khi đúng 2 lần liên tiếp. Bị quái hạ thì hồi sinh đầy HP sau 2s (`CONFIG.PRACTICE.REVIVE_SEC`) rồi làm tiếp. Thưởng 85% Gold/EXP; không vượt ải, không rớt đồ, không Crystal thưởng ải, không cốt truyện/nhiệm vụ/xếp hạng. `progress.<ải>.prac` = số lần luyện (không đổi Rules).
 - Luyện xong ải chưa vượt: nút Vượt ải phát sáng (`Adventure.nudge`, chỉ nhớ trong phiên).
+
+## V8.1 — Boss Raid tự động 18h–22h (`games/raid-auto.js`, `CONFIG.RAID.AUTO`)
+- Boss giáo viên mở (slot `_1`) giữ nguyên và được ưu tiên. Boss tự động = `raids/<khối>_<yyyymmddHHMM>_2`, con trỏ `raidauto/<khối>`.
+- Người đầu tiên bấm Raid tạo Boss. Kết thúc (bị hạ hoặc hết 15 phút) → 15 phút sau mới có Boss mới; chỉ báo chữ, không đếm ngược. Tối đa 3 Boss/ngày (đếm ở localStorage).
+- Chốt hạng: Rules ngừng nhận sát thương 45s sau khi Boss bị hạ (hoặc StartAt + 16 phút); game chờ 60s rồi mới đọc bảng (Boss giáo viên mở cũng chờ 60s trước khi hiện bảng).
+- Thưởng tự nhận (top 20; thất bại 50%): `P.<UID>.c` + hồ sơ `LastRaid`. Máy đóng trước khi chốt: nhận ở lần đăng nhập/bấm Raid sau trên cùng trình duyệt.
+- PHẢI publish lại `firestore.rules`. Sửa mức thưởng/giờ phải sửa cả `config.js` và Rules. Boss tự động cần HP ≥ 30.000.
+
+## V8.2 — Thưởng tự động cho cả Boss giáo viên mở; chốt hạng 30 giây (thay các mốc 45s/60s/16 phút ở V8.1)
+- Boss `_1` cũng tự trả thưởng theo `CONFIG.RAID.AUTO.REWARDS`; phiếu giáo viên chốt là thưởng THÊM. Chỉ áp dụng đợt tạo từ 15/12/2026 (Rules).
+- Rules nhận sát thương cuối đến 25s sau khi bị hạ / hết giờ (`SEND_GRACE_SEC`, thay `GRACE_MIN`), nhận thưởng từ 27s; game chờ `SETTLE_SEC` = 30. Hết giờ được gửi lượt cuối ngay (f = true).
+- PHẢI publish lại `firestore.rules`.

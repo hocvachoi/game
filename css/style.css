@@ -1209,3 +1209,8 @@ canvas.holy-aura.ranked-opponent{--holy-x:65%}
 .qrepeat{padding:0 8px;border:2px solid currentColor;font-size:.85em}
 @media (prefers-reduced-motion:reduce){.map-notice,.btn.is-nudge{animation:none}}
 /* [/V8] */
+/* [V8.1] Thông báo thưởng Boss Raid */
+.raid-toast{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;width:min(92vw,520px);display:flex;gap:10px;align-items:center;padding:10px 14px;
+  font:18px/1.25 var(--pixel);color:#fff7dc;background:#1c2350;border:3px solid #F5D68C;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.raid-toast .btn{margin:0 0 0 auto}
+.raid-reward{color:#ffd66e}

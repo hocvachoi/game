@@ -144,6 +144,7 @@ async function enterNow(session) {
   if (!Player.data.room && !(await askRoom())) return;
   renderLevels();
   checkRewards();   // không chặn vào game; lỗi mạng/quyền chỉ bỏ qua
+  Raid.settlePending();   // thưởng Boss Raid tự động còn chờ (nếu có)
 }
 
 // Phiếu thưởng xếp hạng do giáo viên chốt (trang admin): hiện hộp thông báo, bấm "Nhận" để cộng Gold.
