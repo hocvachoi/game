@@ -563,14 +563,18 @@ const Pvp = {
       if (cur.UID !== uid) throw new Error('Không thể xác minh hồ sơ học sinh.');
       const win = result >= 0 && !noReward, star = Number(o.Star_PvP) || C.START_STAR;
       const nextStar = win ? star + C.WIN_STAR : Math.max(C.MIN_STAR, star - C.LOSE_STAR);
-      const gold = noReward ? 0 : Math.min(C.MAX_GOLD, Math.floor((win ? C.GOLD.win : C.GOLD.lose) * (1 + star / C.GOLD.starDiv)));
-      const crystal = win ? Math.min(C.MAX_CRYSTAL, Math.floor(C.CRYSTAL.win * (1 + star / C.CRYSTAL.starDiv))) : 0;
+      let gold = noReward ? 0 : Math.min(C.MAX_GOLD, Math.floor((win ? C.GOLD.win : C.GOLD.lose) * (1 + star / C.GOLD.starDiv)));
+      let crystal = win ? Math.min(C.MAX_CRYSTAL, Math.floor(C.CRYSTAL.win * (1 + star / C.CRYSTAL.starDiv))) : 0;
       const next = { ...o, Star_PvP: nextStar, Rs: (Number(o.Rs) || 0) + 1, Wn: (Number(o.Wn) || 0) + (win ? 1 : 0), LE: FV.serverTimestamp() };
       t.update(rankRef, { [uid]: next });
       const fields = {};
       if (gold > 0) fields.Golds = (Number(cur.Golds) || 0) + gold;
       if (crystal > 0) fields.Crystals = (Number(cur.Crystals) || 0) + crystal;
-      if (gold > 0 || crystal > 0) { fields.LastPvp = FV.serverTimestamp(); t.update(accRef, fields); }
+      if (gold > 0 || crystal > 0) {
+        const day = Player.withDay(cur, fields);   // trần ngày: cắt phần thưởng cho vừa (Rules PvP chỉ cần trong trần mỗi trận)
+        if (day.capped) { gold = Math.min(gold, day.gold); crystal = Math.min(crystal, day.crystals); }
+        fields.LastPvp = FV.serverTimestamp(); t.update(accRef, fields);
+      }
       info = { win, star, nextStar, gold, crystal, fields, cur };
       this.doc = { ...data, [uid]: { ...next, LE: { toMillis: () => Date.now() } } };
     }).catch(e => { if (e.code === 'permission-denied') { const d = new Error('Máy chủ từ chối ghi kết quả PvP.'); d.code = e.code; throw d; } throw e; });

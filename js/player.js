@@ -76,6 +76,7 @@ const Player = {
       gold = Math.min(gold, CONFIG.WHEEL.MAX_GOLD); gem = Math.min(gem, CONFIG.WHEEL.MAX_CRYSTAL);
       if (gold - cost !== 0) fields.Golds = (cur.Golds || 0) + gold - cost;   // trừ phí quay và cộng thưởng trong CÙNG một lượt ghi
       if (gem) fields.Crystals = (cur.Crystals || 0) + gem;
+      if (this.withDay(cur, fields).capped) text += ' (hôm nay đã đạt giới hạn nhận thưởng, phần thừa bị bỏ)';
       return { fields };
     });
     return { text };
@@ -228,6 +229,24 @@ const Player = {
   // ----- ghi dữ liệu an toàn -----
   // rankRef (tùy chọn): bản ghi bảng xếp hạng ghi CÙNG transaction; build(cur, rankPrev) có thể trả thêm { rank }.
   // opts.skipRankRead = true: KHÔNG đọc lại bản ghi xếp hạng của mình trong transaction (dùng bản sao ở máy, xem Rank.ownEntry) → tiết kiệm 1 lượt đọc/lượt chơi.
+  // Ghi trường Day (xem Rules dayOk): cộng phần TĂNG ròng của Vàng/EXP/Crystal vào tổng trong ngày. Vượt trần thì cắt phần thưởng cho vừa
+  // (EXP cắt thì LV tính lại). Trả { capped, gold, exp, crystals } = phần tăng thật sự. Gọi sau khi `fields` đã đủ, trước khi ghi.
+  dayKey() { return Number(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10).replace(/-/g, '')); },
+  withDay(cur, fields) {
+    const A = CONFIG.ANTICHEAT, od = cur.Day || {}, d = Math.max(this.dayKey(), Number(od.d) || 0), same = Number(od.d) === d;
+    const used = { g: same ? Number(od.g) || 0 : 0, e: same ? Number(od.e) || 0 : 0, c: same ? Number(od.c) || 0 : 0 };
+    const cut = (key, base, room) => {   // trả phần tăng sau khi cắt; sửa fields[key]
+      if (!(key in fields) || typeof fields[key] !== 'number') return 0;
+      const gain = Math.max(0, fields[key] - (Number(base) || 0)), ok = Math.min(gain, Math.max(0, room));
+      if (gain > 0 && ok < gain) { fields[key] = (Number(base) || 0) + ok; this._capped = true; }
+      return ok;
+    };
+    this._capped = false;
+    const g = cut('Golds', cur.Golds, A.DAY_GOLD - used.g), e = cut('EXP', cur.EXP, A.DAY_EXP - used.e), c = cut('Crystals', cur.Crystals, A.DAY_CRYSTAL - used.c);
+    if (this._capped && 'EXP' in fields && 'LV' in fields) fields.LV = this.levelOf(fields.EXP);
+    fields.Day = { d, g: used.g + g, e: used.e + e, c: used.c + c };
+    return { capped: this._capped, gold: g, exp: e, crystals: c };
+  },
   async tx(build, rankRef, opts = {}) {
     if (!FirebaseService.configured) throw new Error(FirebaseService.errorMessage);
     const ref = FirebaseService.getStudentRef(this.u.cls, this.u.name);
@@ -360,6 +379,11 @@ const Player = {
         out.drops.forEach(id => { st[id] = (st[id] || 0) + 1; list = this.invSet(list, id, st[id]); });
         fields.Enventory = list;
       }
+      const day = this.withDay(cur, fields);
+      if (day.capped) {   // vượt trần ngày: số hiển thị theo phần thật sự được cộng
+        out.capped = true; out.gold = Math.min(out.gold, day.gold); out.exp = day.exp; out.levelUp = fields.LV > this.levelOf(cur.EXP || 0);
+        out.crystals = Math.min(out.crystals, day.crystals);
+      }
       const result = { fields, progress: { id: level.id, entry } };
       if (needRank) {
         const rank = Rank.entry(rankPrev, { nick: cur.Nickname, room: cur.Room, lv: fields.LV, kind: dungeon ? 'dungeon' : 'stage', index: level.index, kills: o.kills, floor: o.floor || 0, bestFloor: dungeon ? entry.best : 0, passedNow: !dungeon && o.passed });
@@ -409,6 +433,7 @@ const Player = {
       const fields = { Golds: (cur.Golds || 0) + unit.gold * qty, Enventory: this.invSet(inv, itemId, q - qty), LastSaleQty: qty };
       if (unit.gem > 0) fields.Crystals = (cur.Crystals || 0) + unit.gem * qty;
       if (qty === q) fields.LastSale = itemId;
+      if (this.withDay(cur, fields).capped) throw new Error('Hôm nay bạn đã nhận đủ Vàng/Crystal tối đa. Hãy bán tiếp vào ngày mai.');   // Rules đòi đúng giá bán nên không cắt được
       return { fields };
     });
     return { gold: unit.gold * qty, gem: unit.gem * qty, qty };

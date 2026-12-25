@@ -575,3 +575,10 @@ File liên quan: `games/pvp.js`, `js/config.js` (CONFIG.PVP), `games/adventure.j
 - Boss `_1` cũng tự trả thưởng theo `CONFIG.RAID.AUTO.REWARDS`; phiếu giáo viên chốt là thưởng THÊM. Chỉ áp dụng đợt tạo từ 15/12/2026 (Rules).
 - Rules nhận sát thương cuối đến 25s sau khi bị hạ / hết giờ (`SEND_GRACE_SEC`, thay `GRACE_MIN`), nhận thưởng từ 27s; game chờ `SETTLE_SEC` = 30. Hết giờ được gửi lượt cuối ngay (f = true).
 - PHẢI publish lại `firestore.rules`.
+
+## V8.3 — Chống gian lận (firestore.rules + js/player.js)
+- **Trần theo ngày**: hồ sơ có `Day = {d: yyyymmdd giờ VN, g, e, c}` = Vàng/EXP/Crystal đã NHẬN trong ngày (phần tăng ròng). Trần `CONFIG.ANTICHEAT` (400.000 / 1.500.000 / 400) = Rules `dayOk()`. Áp dụng: thưởng ải, vòng quay, PvP, bán đồ, nhiệm vụ, thưởng Raid. Phiếu giáo viên (`validClaim`) không tính.
+- Client dùng `Player.withDay(cur, fields)` trước mỗi lần ghi có tăng tiền/EXP: tự cắt phần thưởng cho vừa trần. Đường có công thức cố định (bán đồ, nhiệm vụ, thưởng Raid) thì báo "đã đạt giới hạn", không cắt.
+- **Giá chính xác**: Mua phải trừ đúng giá, bán phải nhận đúng giá × số bản (bảng giá trong Rules sinh từ `equipments.json`). Đổi giá/thêm món → `python3 tools/gen_rules_prices.py` rồi Publish lại Rules. Món chỉ-rơi không mua được.
+- Còn hở (cần máy chủ mới đóng được): học sinh vẫn tự thêm trang bị bất kỳ vào kho qua đường phần thưởng rơi (Rules không biết ải nào rơi món nào), và Rules không biết học sinh có thật sự thắng không (chỉ giới hạn tốc độ và trần ngày).
+- Truy vết: xem `Day`, `LastReward`, `LastSpin`, `LastPvp` của hồ sơ; tài khoản có `Day.g` sát 400.000 mỗi ngày là đáng nghi.

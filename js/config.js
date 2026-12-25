@@ -320,6 +320,9 @@ CONFIG.WHEEL = { SPINS_PER_DAY: 5, MAX_GOLD: 5000, MAX_CRYSTAL: 10, MIN_GAP_SEC:
 // Giá BÁN cho NPC của vật phẩm CHỈ RƠI (không ghi giá, không mua được trong Cửa hàng): theo phẩm chất, tính bằng Crystal (không có Gold).
 CONFIG.DROP_ONLY_SELL_CRYSTALS = { epic: 4, legendary: 7, divine: 50 };   // Crystal khi bán món CHỈ RƠI (V7: epic 4 | legendary 5000G + 7 | divine 15000G + 50)
 CONFIG.DROP_ONLY_SELL_GOLD = { epic: 0, legendary: 5000, divine: 15000 };   // Gold kèm theo khi bán món CHỈ RƠI (Rules validSell cho phép tới 50000 Gold và 50 Crystal mỗi bản)
+// CHỐNG GIAN LẬN (V8.3): trần Vàng/EXP/Crystal NHẬN ĐƯỢC mỗi ngày (giờ VN), lưu ở hồ sơ trường Day. [RULES] dayOk(): 400000 / 1500000 / 400 — sửa phải sửa cả firestore.rules.
+// Vượt trần: phần thưởng bị cắt cho vừa phần còn lại (thông báo cho học sinh), không bị lỗi.
+CONFIG.ANTICHEAT = { DAY_GOLD: 400000, DAY_EXP: 1500000, DAY_CRYSTAL: 400 };
 // Giới hạn thời gian chơi mỗi ngày (giờ Việt Nam), đếm ở trình duyệt (js/playtime.js).
 CONFIG.PLAYTIME = { LIMIT_SEC: 90 * 60, WARN_SEC: 600, IDLE_SEC: 120 };
 CONFIG.SELL_RATIO = 0.5;

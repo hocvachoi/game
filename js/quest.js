@@ -119,7 +119,11 @@ const Quest = {
         const ps = Math.floor(oldLv / G.LEVEL_CRYSTAL_STEP), cs = Math.floor(newLv / G.LEVEL_CRYSTAL_STEP);   // thưởng Crystal mốc cấp (khớp Rules levelBonusCrystals)
         const bonus = cs > ps ? G.LEVEL_CRYSTALS_PER_STEP * (cs * (cs + 1) - ps * (ps + 1)) / 2 : 0;
         levelUp = newLv > oldLv ? newLv : 0;
-        return { fields: { Golds: (cur.Golds || 0) + rr.gold, Crystals: (cur.Crystals || 0) + rr.crystals + bonus, EXP: exp, LV: newLv, Quest: firebase.firestore.FieldValue.delete() } };   // 1 GHI
+        const fields = { Golds: (cur.Golds || 0) + rr.gold, Crystals: (cur.Crystals || 0) + rr.crystals + bonus, EXP: exp, LV: newLv, Quest: firebase.firestore.FieldValue.delete() };
+        const probe = Player.withDay(cur, { ...fields });
+        if (probe.capped) throw new Error('Hôm nay bạn đã nhận đủ thưởng tối đa. Hãy nhận nhiệm vụ này vào ngày mai.');   // Rules đòi đúng công thức nên không cắt được
+        Player.withDay(cur, fields);
+        return { fields };   // 1 GHI
       });
       this.drop('offer'); this.save('used', 0);   // nhiệm vụ xong: làm mới lượt roll
       this.busy = false; this.refreshButton(); renderMapPlayerInfo();

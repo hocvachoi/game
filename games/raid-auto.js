@@ -104,7 +104,7 @@ Object.assign(Raid, {
           if (got) this.toast(`Boss Raid: bạn đạt hạng ${got.rank}. Đã nhận +${this.fmt(got.gold)} Vàng, +${got.crystals} Đá quý!`);
         } catch (e) {
           console.warn('Raid reward failed:', id, e);
-          if (e.code !== 'permission-denied') wait = wait || 30000;   // lỗi mạng: thử lại; bị từ chối (vd lệch giờ máy): giữ lại, thử ở lần đăng nhập/bấm Raid sau
+          if (e.code !== 'permission-denied' && e.code !== 'day-cap') wait = wait || 30000;   // lỗi mạng: thử lại; bị từ chối (vd lệch giờ máy): giữ lại, thử ở lần đăng nhập/bấm Raid sau
         }
       }
     } finally { this.settling = false; if (wait) this.scheduleSettle(wait); }
@@ -120,6 +120,9 @@ Object.assign(Raid, {
       const rank = this.rankOf(P, uid), reward = this.rewardOf(rank, Number(b.Damage) >= Number(b.MaxHP));
       if (!reward || (!reward.gold && !reward.crystals)) return null;
       const fields = { Golds: (cur.Golds || 0) + reward.gold, Crystals: (cur.Crystals || 0) + reward.crystals, LastRaid: ref.id };
+      const probe = Player.withDay(cur, { ...fields });
+      if (probe.capped) throw Object.assign(new Error('Đã đạt giới hạn thưởng trong ngày'), { code: 'day-cap' });   // giữ lại, thử ngày mai
+      Player.withDay(cur, fields);
       t.update(pref, fields);
       t.update(ref, { [`P.${uid}.c`]: true });
       return { rank, ...reward, next: { ...cur, ...fields } };
