@@ -22,7 +22,7 @@
                         "statue","rebel_knight","ash_skeleton","mummy","valkyrie","mad_jester","dragon_emperor",
                         "thunder_god","old_god","demon_king","trickster_god"] ],
   "stage_rewards": [
-    { "EXP": 750, "GOLD": 375, "drops": [{ "itemId": "warlord_axe", "chance": 0.03 },{ "itemId": "chaos_spellbook", "chance": 0.03 },{ "itemId": "hell_kunai", "chance": 0.03 }] },
+    { "EXP": 750, "GOLD": 375, "drops": [] },
     { "EXP": 300, "GOLD": 100, "drops": [{ "itemId": "iron_armor", "chance": 0.1 }] },
     { "EXP": 700, "GOLD": 150, "drops": [{ "itemId": "brave_sword", "chance": 0.03 },{ "itemId": "hunter_armor", "chance": 0.03 },{ "itemId": "priest_hood", "chance": 0.03 }] },
     { "EXP": 1400, "GOLD": 200, "drops": [{ "itemId": "brave_armor", "chance":0.03 },{ "itemId": "hunter_arrow", "chance":0.03 },{ "itemId": "priest_book", "chance":0.03 }] },
